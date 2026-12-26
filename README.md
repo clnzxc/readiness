@@ -12,6 +12,10 @@ There is no server and no tracking. Exports are read in your browser. If you tur
 
 To run your own copy with Drive sync, follow [SETUP.md](SETUP.md).
 
+## Fetch new data when the app opens (Android, optional)
+
+A web page can't start another app, so this uses [MacroDroid](https://www.macrodroid.com). Make a macro with a **Webhook (URL)** trigger that sends Gadgetbridge the `ACTIVITY_SYNC` intent, and a second that sends `TRIGGER_DATABASE_EXPORT` when `ACTIVITY_SYNC_FINISH` arrives. Paste the webhook link into **Your details** in the app. The link stays on your device and the call carries no health data, but it does go through MacroDroid's server. Don't put the link in this repository.
+
 ## What is stored where
 
 | Data | In the browser | In your Drive, if sync is on |

@@ -84,9 +84,7 @@ const grade=(t,v)=>{const g=GR[t],i=g[0].filter(x=>v>=x).length;return{i,c:g[2]?
 const wkLoad=(e,add0=0)=>{const g=n=>{const a=[];for(let i=0;i<n;i++){const v=load(add(e,-i));if(v!=null)a.push(v)}return a};const a=g(7),c=g(28);if(a.length<4||c.length<14)return{n:c.length};if(add0)a[0]+=add0,c[0]+=add0;const A=avg(a)*7,U=Math.max(avg(c)*7,100);return{A,U,r:A/U,n:c.length}};
 const loadInfo=k=>memo('L'+k,()=>{const y=wkLoad(add(k,-1)),t=load(k)!=null?wkLoad(k):{},b=(t.r||0)>(y.r||0)?t:y;if(b.r==null)return{need:Math.max(1,14-Math.max(y.n||0,t.n||0))};
  let hard=null;for(let i=0;i<90;i++){const e=add(k,-i),z=zmin(series(start(e),start(e,1)),zones().b);if(z[4]+z[5]>=8){hard=i;break}}
- const own=[];for(let i=0;i<120;i++)acts(add(k,-i)).forEach(w=>{if(/futsal|basket|soccer|football/i.test(w.name))own.push(w.zm.reduce((s,m,i)=>s+(i>1?m*i:0),0))});
- const game=own.length?med(own):240,cur=load(k)!=null?k:add(k,-1),pj=f=>{const w=load(k)!=null?wkLoad(k,game*f):(()=>{const a=wkLoad(add(k,-1));return{r:(a.A*6/7+game*f)/Math.max((a.U*27+game*f*7)/28,100)}})();return Math.round(w.r*100)};
- return{p:Math.round(b.r*100),ry:y.r,A:b.A,U:b.U,n:b.n,hard,game,own:own.length,full:pj(1),half:pj(.5)}});
+ return{p:Math.round(b.r*100),ry:y.r,A:b.A,U:b.U,n:b.n,hard}});
 /* can I go hard? */
 const jump=k=>{const l=loadInfo(k),r=ready(k),sick=health(k).f.length>=2;if(l.need)return null;const h=l.hard==null?99:l.hard,x=(c,t,g)=>({c,t,g});
  if(sick)return x(0,'Rest today','Body signals are off. Wait until they settle.');
