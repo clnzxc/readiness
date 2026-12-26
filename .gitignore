@@ -1,0 +1,8 @@
+# Never commit personal health data or secrets
+*.db
+*.zip
+Gadgetbridge*
+readiness-log*.json
+readiness-band*.json
+client_secret*.json
+.DS_Store

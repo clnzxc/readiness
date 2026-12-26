@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; frame-src https://accounts.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Readiness</title>
+<meta name="description" content="Open-source readiness, sleep, load and food log for Gadgetbridge bands. Your data stays with you.">
+<meta name="theme-color" content="#f3f4f2" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0b0e0f" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<input id="f" type="file" class="vh" aria-label="Gadgetbridge export file">
+<input id="rf" type="file" class="vh" accept=".json,application/json" aria-label="Log backup file">
+<header id="hd"></header>
+<main id="pg"></main>
+<nav id="nav" aria-label="Pages"></nav>
+<dialog id="dlg"></dialog>
+<script src="js/config.js"></script>
+<script src="vendor/sql-asm.js"></script>
+<script src="js/kinds.js"></script>
+<script src="js/data.js"></script>
+<script src="js/model.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/log.js"></script>
+<script src="js/drive.js"></script>
+<script src="js/init.js"></script>
+</body>
+</html>

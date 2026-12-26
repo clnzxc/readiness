@@ -1,0 +1,51 @@
+# Readiness
+
+A phone-friendly web app for people who use [Gadgetbridge](https://gadgetbridge.org) with an Amazfit or Zepp OS band. Load a Gadgetbridge export and see readiness, training load, sleep, HRV, activities and an estimated body age. It also has a food and gut-symptom log.
+
+There is no server and no tracking. Exports are read in your browser. If you turn on Google Drive sync, your data goes to your own Drive and nowhere else.
+
+## Use it
+
+1. In Gadgetbridge, open **Data management** and export your data (`.zip` or `.db`).
+2. Open the app and choose that file. On Android, once the app is installed, you can also share the file to it.
+3. Open **Your details** and add your birth year, sex, height, weight and maximum heart rate.
+
+To run your own copy with Drive sync, follow [SETUP.md](SETUP.md).
+
+## What is stored where
+
+| Data | In the browser | In your Drive, if sync is on |
+|---|---|---|
+| Food and symptom log | Yes | `Readiness/readiness-log.json` |
+| Settings, activity names, joins and splits | Yes | `Readiness/readiness-log.json` |
+| Processed band data | Yes | `Readiness/readiness-band.json` |
+| Original Gadgetbridge export | No | No |
+
+- The app asks for the `drive.file` permission, so it can only reach files it created.
+- The Google token is held in memory and never saved. Google ends it after about an hour, so tap **Sync** when you open the app.
+- When two devices have both changed, log entries from both are kept and the newest settings win.
+
+## Limits
+
+- Tested with made-up Amazfit/Zepp OS databases. Other Gadgetbridge devices store data differently and may not work.
+- Scores are estimates based on published studies and your own history. This isn't a medical device and doesn't diagnose anything.
+
+## Code
+
+Plain HTML, CSS and JavaScript with no build step.
+
+| File | Does |
+|---|---|
+| `js/data.js` | Reads the export |
+| `js/model.js` | Works out the scores |
+| `js/ui.js` | Pages and charts |
+| `js/log.js` | Food and symptom log, backup file |
+| `js/drive.js` | Google Drive sync |
+| `js/kinds.js` | Activity names, from Gadgetbridge |
+| `js/config.js` | Your Google client ID |
+
+To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.
+
+## Licence
+
+[AGPL-3.0](LICENSE), because the activity list comes from Gadgetbridge, which uses the same licence. Also includes [sql.js](vendor/sql.js-LICENSE) (MIT) and [IBM Plex Sans](fonts/IBM-Plex-Sans-LICENSE) (OFL 1.1). Not affiliated with Gadgetbridge, Zepp or Google.
