@@ -70,7 +70,7 @@ const health=k=>memo('f'+k,()=>{const f=[],hv=hrvInfo(k),h=rel(D.rhr,k,1.5),t=re
  row('Breathing rate',D.resp[k],' /min',b,1,b?.m!=null&&(b.now-b.m>=1.5||(b.z1>=2.5&&b.now-b.m>=1)),'breathing is faster by '+(b?.now-b?.m).toFixed(1)+' a minute');
  row('Skin temperature',D.temp[k],' °C',t,1,t?.m!=null&&t.now-t.m>=.5&&t.z1>=1.5,'skin temperature is up '+(t?.now-t?.m).toFixed(1)+' °C');
  row('Overnight SpO₂',D.spo[k],' %',o,0,o?.m!=null&&(o.now-o.m<=-2||o.now<92),'blood oxygen is lower than usual');
- if(hv)L.unshift({n:'HRV',v:Math.round(hv.now)+' ms',d:hv.m!=null?hv.now-Math.exp(hv.m):null,dp:0,bad:hv.z1<=-1.5});if(hv?.z1<=-1.5)f.push('HRV is well below your normal');
+ if(hv)L.unshift({n:'HRV',v:Math.round(hv.now)+' ms',d:hv.m!=null?Math.round(hv.now)-Math.round(hv.avg):null,dp:0,bad:hv.z1<=-1.5});if(hv?.z1<=-1.5)f.push('HRV is well below your normal');
  const lowO=win(D.spo,k,0,6).filter(x=>x<92).length,hiR=win(D.rhr,k,0,6),notes=[];
  if(lowO>=3)notes.push('Your overnight blood oxygen averaged under 92% on '+lowO+' of the last 7 nights. Bands often read low, but mention it to a GP, sooner if you snore heavily or wake up tired.');
  if(hiR.length>=5&&avg(hiR)>=100)notes.push('Your resting heart rate has averaged 100 bpm or more this week. See a GP.');
@@ -99,7 +99,7 @@ const jump=k=>{const l=loadInfo(k),r=ready(k),sick=health(k).f.length>=2;if(l.ne
  return x(4,'Go hard',l.p<80?'You’ve been light lately, so there’s room.':'Load and readiness both support it.')};
 
 const ready=k=>memo('r'+k,()=>{const hv=hrvInfo(k),h=rel(D.rhr,k,1.5),sl=sleepScore(k),parts=[],y=add(k,-1);
- if(hv?.score!=null)parts.push({n:'HRV',v:hv.rs,w:.4,k:'--hrv',d:`${Math.round(hv.now)} ms last night, ${Math.round(hv.wkms)} this week, ${Math.round(Math.exp(hv.m))} usually.`});
+ if(hv?.score!=null)parts.push({n:'HRV',v:hv.rs,ms:Math.round(hv.now),w:.4,k:'--hrv',d:`${Math.round(hv.wkms)} this week, ${Math.round(Math.exp(hv.m))} usually.`});
  if(h?.m!=null)parts.push({n:'Resting heart rate',v:Math.round(clip(72-22*blend(h),0,100)),w:.2,k:'--bad',d:`${Math.round(h.now)} bpm against a usual ${Math.round(h.m)}.`});
  if(sl){const w=win(D.sleep,k,0,6).map(s=>asleep(s)+(s.nap||0)),need=prof().need*60,debt=clip(100-Math.max(0,need-avg(w))*.6,0,100);parts.push({n:'Sleep',v:Math.round(.7*clip(72+(sl.v-50)*.6,0,100)+.3*debt),w:.25,k:'--sleep',d:`${hm(sl.t)} last night. Average ${hm(avg(w))}.`})}
  const L=load(y),b=[];for(let i=2;i<=29;i++){const v=load(add(k,-i));if(v!=null)b.push(v)}

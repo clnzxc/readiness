@@ -41,6 +41,7 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/ui.js` | Pages and charts |
 | `js/log.js` | Food and symptom log, backup file |
 | `js/drive.js` | Google Drive sync |
+| `js/folder.js` | One-tap loading from a remembered folder |
 | `js/kinds.js` | Activity names, from Gadgetbridge |
 | `js/config.js` | Your Google client ID |
 
