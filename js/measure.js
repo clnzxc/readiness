@@ -6,7 +6,7 @@ const RNG=[[7,'W','week'],[30,'M','month'],[182,'6M','6 months'],[365,'Y','year'
 let mt=null,mr=30;
 const of=k=>LOG.filter(e=>e.k===k),dm=(t,y)=>new Date(t).toLocaleDateString('en-AU',{day:'numeric',month:'short',...(y?{year:'numeric'}:{})});
 const mval=e=>e.k==='bp'?`${e.s}/${e.d}`:e.k==='wt'?e.w.toFixed(1):e.x;
-const mtext=e=>e.k==='hab'?e.h==='-'?'No habits':e.h:e.k==='ex'?exN(e.x)+', '+sets(e):e.k==='bp'?`${e.s}/${e.d} mmHg${e.p?`, ${e.p} bpm`:''}`:e.k==='wt'?`${e.w.toFixed(1)} kg`:e.x;
+const mtext=e=>e.k==='wat'?mlT(e.ml)+' to drink':e.k==='hab'?e.h==='-'?'No habits':e.h:e.k==='ex'?exN(e.x)+', '+sets(e):e.k==='bp'?`${e.s}/${e.d} mmHg${e.p?`, ${e.p} bpm`:''}`:e.k==='wt'?`${e.w.toFixed(1)} kg`:e.x;
 const local=t=>{const d=new Date(t);return`${key(t)}T${p2(d.getHours())}:${p2(d.getMinutes())}`};
 const defT=()=>logDay===key(Date.now())?Date.now():start(logDay)+432e5;
 

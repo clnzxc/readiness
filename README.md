@@ -20,7 +20,7 @@ A web page can't start another app, so this uses [MacroDroid](https://www.macrod
 
 | Data | In the browser | In your Drive, if sync is on |
 |---|---|---|
-| Food, symptoms, habits, strength sets, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` |
+| Food, symptoms, drinks, habits, strength sets, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` |
 | Settings, activity names, joins and splits | Yes | `Readiness/readiness-log.json` |
 | Your town for local weather | Yes | No |
 | Processed band data | Yes | `Readiness/readiness-band.json` |
@@ -38,6 +38,8 @@ Choose a town on **Today** to get heat, water and sun reminders. The app sends t
 
 - Tested with made-up Amazfit/Zepp OS databases. Other Gadgetbridge devices store data differently and may not work.
 - Scores are estimates based on published studies and your own history. The weights and cut-offs are this app's own choices.
+- Water amounts are rough estimates for healthy adults, built from published equations. They haven't been tested against weighed sweat loss. Don't follow them if you've been told to limit fluids.
+- Sleep stages come from the band. The confidence score checks them against heart rate and movement and hasn't been tested against a sleep lab.
 - "What affects you" shows links in your own log, not proof of cause.
 - This isn't a medical device and doesn't diagnose anything.
 
@@ -48,6 +50,7 @@ Plain HTML, CSS and JavaScript with no build step.
 | File | Does |
 |---|---|
 | `js/data.js` | Reads the export |
+| `js/confidence.js` | Checks how believable each night's sleep stages are |
 | `js/model.js` | Works out the scores |
 | `js/ui.js` | Pages and charts |
 | `js/log.js` | Food and symptom log, backup file |
@@ -56,7 +59,9 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/habits.js` | Habits and what affects you |
 | `js/strength.js` | Strength logging and progress |
 | `js/exercises.js` | Exercise list |
+| `js/age.js` | Body age dial and trend |
 | `js/weather.js` | Local weather reminders |
+| `js/water.js` | How much to drink, from sweat estimates |
 | `js/drive.js` | Google Drive sync |
 | `js/folder.js` | One-tap loading from a remembered folder |
 | `js/kinds.js` | Activity names, from Gadgetbridge |

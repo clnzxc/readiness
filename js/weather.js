@@ -7,9 +7,9 @@ const n1=x=>typeof x==='number'&&Number.isFinite(x);
 const wxLink=(t,u)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
 const wxOk=j=>j&&n1(j.off)&&Array.isArray(j.h)&&j.h.length>=24;
 async function wxGet(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
-async function wxLoad(force){if(!n1(WX.lat)||wxBusy||(!force&&WX.d&&Date.now()-WX.at<36e5))return;wxBusy=1;const la=WX.lat,lo=WX.lon;
- try{const j=await wxGet(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,apparent_temperature,uv_index,precipitation_probability,wind_gusts_10m&timezone=auto&forecast_days=2`),H=j.hourly,
-   d={off:j.utc_offset_seconds,h:H.time.map((t,i)=>[t,H.temperature_2m[i],H.apparent_temperature[i],H.uv_index[i]??0,H.precipitation_probability[i]??0,H.wind_gusts_10m[i]??0]).filter(x=>n1(x[1])&&n1(x[2]))};
+async function wxLoad(force){if(!n1(WX.lat)||wxBusy||(!force&&WX.d&&Date.now()-WX.at<36e5&&WX.d.h[0]?.length>6))return;wxBusy=1;const la=WX.lat,lo=WX.lon;
+ try{const j=await wxGet(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,apparent_temperature,uv_index,precipitation_probability,wind_gusts_10m,relative_humidity_2m&timezone=auto&forecast_days=2`),H=j.hourly,
+   d={off:j.utc_offset_seconds,h:H.time.map((t,i)=>[t,H.temperature_2m[i],H.apparent_temperature[i],H.uv_index[i]??0,H.precipitation_probability[i]??0,H.wind_gusts_10m[i]??0,H.relative_humidity_2m?.[i]??null]).filter(x=>n1(x[1])&&n1(x[2]))};
   if(!wxOk(d))throw 0;if(WX.lat===la&&WX.lon===lo){WX.d=d;WX.at=Date.now();wxErr='';save('rwx',WX)}}
  catch(e){wxErr='Couldn’t get the weather. It will try again next time you open the app.'}
  wxBusy=0;if(D&&page==='today'&&!$('dlg').open){const y=scrollY;draw();scrollTo(0,y)}}

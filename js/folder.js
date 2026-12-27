@@ -22,7 +22,7 @@ async function latestFrom(quiet){if(!FH||FB)return;FB=true;try{
   let p=await FH.queryPermission({mode:'read'});if(p!=='granted'){if(quiet){stopWatch('Tap Load latest to let the app open your folder.');return}p=await FH.requestPermission({mode:'read'})}if(p!=='granted')return tell('Folder access wasn’t allowed.');
   const L=await exportsIn(FH);NF=L[0]?{n:L[0].name,t:L[0].lastModified}:null;if(!NF){hint=`No Gadgetbridge export in “${FH.name}”.`;if(!quiet)tell(hint);return}
   let unread=false;for(const f of L.slice(0,3)){const id=f.name+'|'+f.lastModified+'|'+f.size;
-   if(D&&D.str!=null&&get('rfold')?.id===id){hint=unread?'The newest export can’t be read. Still showing the one before it.':stale();if(!quiet&&!hint&&!asked)tell('Already showing the newest export, saved '+ckt(f.lastModified)+'.');return}
+   if(D&&D.str!=null&&D.cf&&get('rfold')?.id===id){hint=unread?'The newest export can’t be read. Still showing the one before it.':stale();if(!quiet&&!hint&&!asked)tell('Already showing the newest export, saved '+ckt(f.lastModified)+'.');return}
    if(quiet){if(bad.get(id)==='older'){hint=OLD;return}if(bad.has(id)){unread=true;continue}
     /* leave a file alone while Gadgetbridge may still be writing it, and don't interrupt typing */
     if(Date.now()-f.lastModified<5000)return;if(typing()||page==='log'){waiting=true;return}}

@@ -50,8 +50,8 @@ function readDb(db){
  const sm=q('select max(TIMESTAMP) from HUAMI_STRESS_SAMPLE')[0]?.[0]||0;d.str='';if(sm){const e=Math.floor(sm/3e5),b=e-60*288,A=new Uint8Array(e-b+1),N=new Uint8Array(e-b+1),S=new Uint32Array(e-b+1);each('select TIMESTAMP,STRESS from HUAMI_STRESS_SAMPLE where TIMESTAMP>='+b*3e5,r=>{const i=Math.floor(r[0]/3e5)-b;if(i>=0&&i<A.length&&r[1]>0&&r[1]<=100){S[i]+=r[1];N[i]++}});for(let i=0;i<A.length;i++)if(N[i])A[i]=Math.round(S[i]/N[i]);d.s0=b;d.str=pack(A)}
  const bt=q('select LEVEL,TIMESTAMP from BATTERY_LEVEL where BATTERY_INDEX=0 and LEVEL between 0 and 100 and DEVICE_ID=(select DEVICE_ID from HUAMI_EXTENDED_ACTIVITY_SAMPLE order by TIMESTAMP desc limit 1) order by TIMESTAMP desc limit 1')[0];if(bt)d.bat=[bt[0],bt[1]*1e3];
  const from=last-400*86400;d.t0=Math.floor(from/60);const first=q(`select min(TIMESTAMP) from HUAMI_EXTENDED_ACTIVITY_SAMPLE where TIMESTAMP>=${from}`)[0]?.[0]||last;d.t0=Math.floor(first/60);
- const n=last?Math.floor(last/60)-d.t0+1:0,hr=new Uint8Array(n),kd=new Uint8Array(n),sl=[];
- each(`select TIMESTAMP,HEART_RATE,RAW_KIND,STEPS,DEEP_SLEEP,REM_SLEEP from HUAMI_EXTENDED_ACTIVITY_SAMPLE where TIMESTAMP>=${from} order by 1`,r=>{const[t,h,k,s]=r,i=Math.floor(t/60)-d.t0;if(i<0||i>=n)return;if(h>30&&h<240)hr[i]=Math.max(hr[i],h);if(k===120){kd[i]=1;sl.push(r)}if(s>0){const y=key(t*1e3);d.steps[y]=(d.steps[y]||0)+s}});
+ const n=last?Math.floor(last/60)-d.t0+1:0,hr=new Uint8Array(n),kd=new Uint8Array(n),mv=new Uint8Array(n),kn=new Uint8Array(n),sl=[];
+ each(`select TIMESTAMP,HEART_RATE,RAW_KIND,STEPS,DEEP_SLEEP,REM_SLEEP,RAW_INTENSITY from HUAMI_EXTENDED_ACTIVITY_SAMPLE where TIMESTAMP>=${from} order by 1`,r=>{const[t,h,k,s]=r,i=Math.floor(t/60)-d.t0;if(i<0||i>=n)return;kn[i]=1;mv[i]=s>0?255:clip(r[6]||0,0,254);if(h>30&&h<240)hr[i]=Math.max(hr[i],h);if(k===120){kd[i]=1;sl.push(r)}if(s>0){const y=key(t*1e3);d.steps[y]=(d.steps[y]||0)+s}});
  d.hr=pack(hr);const X={t0:d.t0,hr,kd,last:d.last};
  const put=r=>{if(!r)return;const k=key(r.e),o=d.sleep[k];if(!o)return d.sleep[k]=r;const a=o.e-o.s>=r.e-r.s?o:r,b=a===o?r:o;const ov=Math.min(a.e,b.e)-Math.max(a.s,b.s);a.nap=(o.nap||0)+(r.nap||0);if(ov<=0&&!b.none)a.nap+=b.deep+b.light+b.rem;d.sleep[k]=a};
  const recs=q('select TIMESTAMP,DATA from HUAMI_SLEEP_SESSION_SAMPLE order by 1');X.rule=rule(recs,X);recs.forEach(([t,b])=>{const r=session(b,t,X);if(r&&r.e<=d.last+18e5)put(r)});
@@ -69,6 +69,7 @@ function readDb(db){
  q(`select NAME,START_TIME,END_TIME,ACTIVITY_KIND,SUMMARY_DATA,RAW_SUMMARY_DATA from BASE_ACTIVITY_SUMMARY order by START_TIME`).forEach(([nm,s,e,k,j,raw])=>{if(e-s<6e4||e-s>864e5)return;d.wk.push({nm:nm||'',s,e,k,x:summary(raw,j)})});
  const u=q('select BIRTHDAY,GENDER from USER order by _id desc limit 1')[0],a=q('select HEIGHT_CM,WEIGHT_KG,SLEEP_GOAL_HPD from USER_ATTRIBUTES order by VALID_FROM_UTC desc,_id desc limit 1')[0];
  d.user={};if(u&&Math.abs(u[0])>2*DAY){d.user.bd=u[0];d.user.by=new Date(u[0]).getFullYear();d.user.sex=u[1]===0?'f':u[1]===1?'m':'o'}if(a){d.user.h=a[0];d.user.w=a[1];if(a[2]>=5&&a[2]<=11)d.user.need=a[2]}
+ confidence(d.sleep,{t0:d.t0,hr,mv,kn});d.cf=1;
  return d}
 const pack=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...Array.from(a.subarray(i,i+8192),x=>x?x+200:46));return s};
 
