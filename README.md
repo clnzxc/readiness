@@ -2,7 +2,7 @@
 
 A phone-friendly web app for people who use [Gadgetbridge](https://gadgetbridge.org) with an Amazfit or Zepp OS band. Load a Gadgetbridge export and see readiness, training load, sleep, HRV, energy, stress, recovery, activities and an estimated body age. It also has a log for food, gut symptoms, habits, supplements and strength sets, and compares what you log with your next day's sleep, readiness and energy.
 
-There is no server and no tracking. Exports are read in your browser. If you turn on Google Drive sync, your data goes to your own Drive and nowhere else.
+There is no server and no tracking. Exports are read in your browser. If you turn on Google Drive sync, your data goes to your own Drive and nowhere else. The optional local weather sends only a place, never health data.
 
 ## Use it
 
@@ -22,12 +22,17 @@ A web page can't start another app, so this uses [MacroDroid](https://www.macrod
 |---|---|---|
 | Food, symptoms, habits, strength sets, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` |
 | Settings, activity names, joins and splits | Yes | `Readiness/readiness-log.json` |
+| Your town for local weather | Yes | No |
 | Processed band data | Yes | `Readiness/readiness-band.json` |
 | Original Gadgetbridge export | No | No |
 
 - The app asks for the `drive.file` permission, so it can only reach files it created.
 - The Google token is held in memory and never saved. Google ends it after about an hour, so tap **Sync** when you open the app.
 - When two devices have both changed, log entries from both are kept and the newest settings win.
+
+## Local weather (optional)
+
+Choose a town on **Today** to get heat, water and sun reminders. The app sends the town you search for, or your location rounded to about 1 km, to [Open-Meteo](https://open-meteo.com) and nothing else. The free service is for non-commercial use, and its data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Limits
 
@@ -51,6 +56,7 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/habits.js` | Habits and what affects you |
 | `js/strength.js` | Strength logging and progress |
 | `js/exercises.js` | Exercise list |
+| `js/weather.js` | Local weather reminders |
 | `js/drive.js` | Google Drive sync |
 | `js/folder.js` | One-tap loading from a remembered folder |
 | `js/kinds.js` | Activity names, from Gadgetbridge |
