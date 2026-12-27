@@ -14,7 +14,7 @@ To run your own copy with Drive sync, follow [SETUP.md](SETUP.md).
 
 ## Fetch new data when the app opens (Android, optional)
 
-A web page can't start another app, so this uses [MacroDroid](https://www.macrodroid.com). Make one macro with a **Webhook (URL)** trigger and three actions: send the `ACTIVITY_SYNC` intent, wait 60 seconds, send the `TRIGGER_DATABASE_EXPORT` intent. **Load latest** then runs it and loads the file when it arrives. Paste the webhook link into **Your details** in the app. The link stays on your device and the call carries no health data, but it does go through MacroDroid's server. Don't put the link in this repository.
+A web page can't start another app, so this uses [MacroDroid](https://www.macrodroid.com). Make one macro with a **Webhook (URL)** trigger and three actions: send the `ACTIVITY_SYNC` intent, wait 60 seconds, send the `TRIGGER_DATABASE_EXPORT` intent. Opening the app (at most every 30 minutes) or tapping **Load latest** then runs it, and the app looks for the new file once, 90 seconds later. With this set up, Auto fetch and Auto export can stay off in Gadgetbridge to save battery. Paste the webhook link into **Your details** in the app. The link stays on your device and the call carries no health data, but it does go through MacroDroid's server. Don't put the link in this repository.
 
 ## What is stored where
 
