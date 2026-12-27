@@ -28,7 +28,7 @@ async function write(id,name,kind,data,extra,folder){const m={appProperties:{app
 /* Join two copies. Log entries: keep everything from both, minus deletions. Names: newest wins. Settings: newest wins,
    except that a device which has never synced can't overrule what's already in Drive. */
 function join2(r,first){const S=cleanSet(r.set),L=cleanLog(r.log),mine=!first&&(P.u||0)>=(S.u||0),A=mine?S:P,B=mine?P:S,del={...S.del,...P.del};
- const set={...A,...B,names:mergeNames(S.names,P.names),sym:[...new Set([...(S.sym||[]),...(P.sym||[])])],feel:{...A.feel,...B.feel},del,u:Math.max(P.u||0,S.u||0)};Object.keys(set.feel).forEach(k=>set.feel[k]===undefined&&delete set.feel[k]);
+ const set={...A,...B,names:mergeNames(S.names,P.names),sym:[...new Set([...(S.sym||[]),...(P.sym||[])])],hab:[...new Set([...(S.hab||[]),...(P.hab||[])])],feel:{...A.feel,...B.feel},del,u:Math.max(P.u||0,S.u||0)};Object.keys(set.feel).forEach(k=>set.feel[k]===undefined&&delete set.feel[k]);
  const M=new Map([...L,...LOG].filter(x=>!del[x.id]).map(x=>[x.id,x]));return{set,log:[...M.values()].sort((a,b)=>a.t-b.t)}}
 const typing=()=>$('dlg').open||['INPUT','SELECT'].includes(document.activeElement?.tagName)&&document.activeElement.type!=='file';
 

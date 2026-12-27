@@ -14,6 +14,21 @@ const zi=(h,b)=>h<b[0]?0:h<b[1]?1:h<b[2]?2:h<b[3]?3:h<b[4]?4:5;
 const zmin=(a,b)=>{const r=[0,0,0,0,0,0];a.forEach(h=>{if(h)r[zi(h,b)]++});return r};
 const ZN=['Below zones','Recovery','Easy','Moderate','Hard','Maximum'];
 
+/* What one session does for aerobic and anaerobic fitness, 0-5 each. Strict on purpose: every extra point takes twice the work.
+   Aerobic: Banister's training impulse (TRIMP), a published formula. Each minute counts as x * 0.64 * e^(1.92x) for men and
+   x * 0.86 * e^(1.67x) for women, where x is the share of heart-rate reserve, so harder minutes count much more. Up to 16 hard
+   minutes earn extra, because Wen 2019 found the largest VO2max gains with 15 or more a session.
+   Anaerobic: sharp climbs to a high heart rate, plus a small capped amount for time near maximum, because Tabata 1996 found
+   steady work didn't change anaerobic capacity. The 0-5 cut-offs are this app's own. No journal publishes a table for them. */
+const effect=w=>{const z=zones(),R=z.max-z.rest,h=w.h.map(x=>x?(x-z.rest)/R:null),ok=h.filter(x=>x!=null).length;if(R<=0||ok<8||ok<h.length*.6)return null;
+ const s=prof().sex,k=s==='f'?[.86,1.67]:s==='m'?[.64,1.92]:[.75,1.8],hard=h.filter(x=>x>=.8).length,near=w.h.filter(x=>x>=.9*z.max).length;
+ const T=h.reduce((a,x)=>a+(x==null?0:(x=clip(x,0,1),x*k[0]*Math.exp(k[1]*x))),0)*h.length/ok;
+ let big=0,small=0,peak=0;h.forEach((x,i)=>{if(x==null)return;if(peak){peak=Math.max(peak,x);if(x<=peak-.1)peak=0;else return}if(i<3||x<.75)return;const b=h.slice(Math.max(0,i-3),i).filter(v=>v!=null);if(b.length&&x-Math.min(...b)>=.12){Math.max(...h.slice(i,i+3).map(v=>v??0))>=.85?big++:small++;peak=x}});
+ const f=(v,b)=>+Math.min(5,v<b?v/b:1+Math.log2(v/b)).toFixed(1);return{ae:f(T+1.5*Math.min(16,hard),25),an:f(Math.min(4,near*.3)+big*1.3+small*.6,3),T:Math.round(T),hard,near,surges:big+small}};
+const EFW=v=>['Little','Light','Maintains','Builds','Big session','Extreme'][Math.floor(v)];
+/* points so far, even on a day with few readings, and the average of the 14 days before */
+const pts=k=>zmin(series(start(k),start(k,1)),zones().b).reduce((s,m,i)=>s+(i>1?m*i:0),0);
+const usual14=k=>{const b=[];for(let i=1;i<=14;i++){const v=load(add(k,-i));if(v!=null)b.push(v)}return b.length>=5?avg(b):null};
 const load=k=>memo('l'+k,()=>{const a=series(start(k),start(k,1)),n=a.filter(x=>x).length;if(n<360)return null;return zmin(a,zones().b).reduce((s,m,i)=>s+(i>1?m*i:0),0)});
 
 /* recorded workouts plus sustained efforts, joined when they are really one session */
@@ -77,7 +92,7 @@ const health=k=>memo('f'+k,()=>{const f=[],hv=hrvInfo(k),h=rel(D.rhr,k,1.5),t=re
  const known=L.filter(x=>x.d!=null).length;return{f,L,notes,known}});
 
 /* five colours: 0 red, 1 orange, 2 amber, 3 yellow, 4 green */
-const GR={ready:[[30,45,57,67],['Rest','Easy','Steady','Steady','Ready']],sleep:[[25,40,55,70],['Poor','Low','Average','Good','Very good']],hrv:[[30,45,57,67],['Very low','Low','A bit low','Near normal','Normal or better']],gut:[[30,50,68,85],['Severe symptoms','Strong symptoms','Moderate symptoms','Mild symptoms','Comfortable']],load:[[50,80,130,150],['Very light','Light','On track','High','Spike'],[2,3,4,1,0]]};
+const GR={energy:[[25,45,65,80],['Empty','Low','Okay','Good','Full']],ready:[[30,45,57,67],['Rest','Easy','Steady','Steady','Ready']],sleep:[[25,40,55,70],['Poor','Low','Average','Good','Very good']],hrv:[[30,45,57,67],['Very low','Low','A bit low','Near normal','Normal or better']],gut:[[30,50,68,85],['Severe symptoms','Strong symptoms','Moderate symptoms','Mild symptoms','Comfortable']],load:[[50,80,130,150],['Very light','Light','On track','High','Spike'],[2,3,4,1,0]]};
 const grade=(t,v)=>{const g=GR[t],i=g[0].filter(x=>v>=x).length;return{i,c:g[2]?g[2][i]:i,w:g[1][i]}};
 
 /* load: this week against your usual week (last 28 days) */
@@ -92,6 +107,7 @@ const jump=k=>{const l=loadInfo(k),r=ready(k),sick=health(k).f.length>=2;if(l.ne
  if(h>=28)return x(2,'Rebuild first','Four weeks or more without a hard day. Start at about half your usual.');
  if(h>=14)return x(3,'Ease back in',`${h} days since a hard day. Do half a session, then two easy days.`);
  if(r.v!=null&&r.lv===0)return x(1,'Take it easy','Readiness is low, so keep it light.');
+ const nm=nextMove(k);if(nm&&nm.c<3)return x(nm.c,nm.t,nm.d);   // hours since the last hard session, and energy left
  if(l.p>130)return x(2,'Hold steady','Load is high. Swap intensity for easy work.');
  if(r.v!=null&&r.lv===1)return x(3,'Moderate only','Load is fine, but readiness isn’t there yet.');
  return x(4,'Go hard',l.p<80?'You’ve been light lately, so there’s room.':'Load and readiness both support it.')};

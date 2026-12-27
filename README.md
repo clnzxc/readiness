@@ -1,6 +1,6 @@
-# Readiness
+# Strap
 
-A phone-friendly web app for people who use [Gadgetbridge](https://gadgetbridge.org) with an Amazfit or Zepp OS band. Load a Gadgetbridge export and see readiness, training load, sleep, HRV, activities and an estimated body age. It also has a food and gut-symptom log.
+A phone-friendly web app for people who use [Gadgetbridge](https://gadgetbridge.org) with an Amazfit or Zepp OS band. Load a Gadgetbridge export and see readiness, training load, sleep, HRV, energy, stress, recovery, activities and an estimated body age. It also has a log for food, gut symptoms, habits, supplements and strength sets, and compares what you log with your next day's sleep, readiness and energy.
 
 There is no server and no tracking. Exports are read in your browser. If you turn on Google Drive sync, your data goes to your own Drive and nowhere else.
 
@@ -14,13 +14,13 @@ To run your own copy with Drive sync, follow [SETUP.md](SETUP.md).
 
 ## Fetch new data when the app opens (Android, optional)
 
-A web page can't start another app, so this uses [MacroDroid](https://www.macrodroid.com). Make a macro with a **Webhook (URL)** trigger that sends Gadgetbridge the `ACTIVITY_SYNC` intent, and a second that sends `TRIGGER_DATABASE_EXPORT` when `ACTIVITY_SYNC_FINISH` arrives. Paste the webhook link into **Your details** in the app. The link stays on your device and the call carries no health data, but it does go through MacroDroid's server. Don't put the link in this repository.
+A web page can't start another app, so this uses [MacroDroid](https://www.macrodroid.com). Make one macro with a **Webhook (URL)** trigger and three actions: send the `ACTIVITY_SYNC` intent, wait 60 seconds, send the `TRIGGER_DATABASE_EXPORT` intent. **Load latest** then runs it and loads the file when it arrives. Paste the webhook link into **Your details** in the app. The link stays on your device and the call carries no health data, but it does go through MacroDroid's server. Don't put the link in this repository.
 
 ## What is stored where
 
 | Data | In the browser | In your Drive, if sync is on |
 |---|---|---|
-| Food, symptoms, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` |
+| Food, symptoms, habits, strength sets, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` |
 | Settings, activity names, joins and splits | Yes | `Readiness/readiness-log.json` |
 | Processed band data | Yes | `Readiness/readiness-band.json` |
 | Original Gadgetbridge export | No | No |
@@ -32,7 +32,9 @@ A web page can't start another app, so this uses [MacroDroid](https://www.macrod
 ## Limits
 
 - Tested with made-up Amazfit/Zepp OS databases. Other Gadgetbridge devices store data differently and may not work.
-- Scores are estimates based on published studies and your own history. This isn't a medical device and doesn't diagnose anything.
+- Scores are estimates based on published studies and your own history. The weights and cut-offs are this app's own choices.
+- "What affects you" shows links in your own log, not proof of cause.
+- This isn't a medical device and doesn't diagnose anything.
 
 ## Code
 
@@ -45,6 +47,10 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/ui.js` | Pages and charts |
 | `js/log.js` | Food and symptom log, backup file |
 | `js/measure.js` | Blood pressure, weight and notes |
+| `js/energy.js` | Energy, stress and recovery |
+| `js/habits.js` | Habits and what affects you |
+| `js/strength.js` | Strength logging and progress |
+| `js/exercises.js` | Exercise list |
 | `js/drive.js` | Google Drive sync |
 | `js/folder.js` | One-tap loading from a remembered folder |
 | `js/kinds.js` | Activity names, from Gadgetbridge |
@@ -54,4 +60,4 @@ To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.
 
 ## Licence
 
-[AGPL-3.0](LICENSE), because the activity list comes from Gadgetbridge, which uses the same licence. Also includes [sql.js](vendor/sql.js-LICENSE) (MIT) and [IBM Plex Sans](fonts/IBM-Plex-Sans-LICENSE) (OFL 1.1). Not affiliated with Gadgetbridge, Zepp or Google.
+[AGPL-3.0](LICENSE), because the activity list comes from Gadgetbridge, which uses the same licence. The exercise list is mostly from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain). Also includes [sql.js](vendor/sql.js-LICENSE) (MIT) and [IBM Plex Sans](fonts/IBM-Plex-Sans-LICENSE) (OFL 1.1). Not affiliated with Gadgetbridge, Zepp or Google.
