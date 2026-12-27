@@ -61,6 +61,7 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/exercises.js` | Exercise list |
 | `js/age.js` | Body age dial and trend |
 | `js/weather.js` | Local weather reminders |
+| `js/sore.js` | Evening soreness check-in |
 | `js/water.js` | How much to drink, from sweat estimates |
 | `js/drive.js` | Google Drive sync |
 | `js/folder.js` | One-tap loading from a remembered folder |
