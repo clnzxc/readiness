@@ -20,7 +20,7 @@ A web page can't start another app, so this uses [MacroDroid](https://www.macrod
 
 | Data | In the browser | In your Drive, if sync is on |
 |---|---|---|
-| Food and symptom log | Yes | `Readiness/readiness-log.json` |
+| Food, symptoms, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` |
 | Settings, activity names, joins and splits | Yes | `Readiness/readiness-log.json` |
 | Processed band data | Yes | `Readiness/readiness-band.json` |
 | Original Gadgetbridge export | No | No |
@@ -44,6 +44,7 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/model.js` | Works out the scores |
 | `js/ui.js` | Pages and charts |
 | `js/log.js` | Food and symptom log, backup file |
+| `js/measure.js` | Blood pressure, weight and notes |
 | `js/drive.js` | Google Drive sync |
 | `js/folder.js` | One-tap loading from a remembered folder |
 | `js/kinds.js` | Activity names, from Gadgetbridge |
