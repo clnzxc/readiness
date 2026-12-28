@@ -14,7 +14,16 @@ To run your own copy with Drive sync, follow [SETUP.md](SETUP.md).
 
 ## Fetch new data when the app opens (Android, optional)
 
-A web page can't start another app, so this uses [MacroDroid](https://www.macrodroid.com). Make one macro with a **Webhook (URL)** trigger and three actions: send the `ACTIVITY_SYNC` intent, wait 60 seconds, send the `TRIGGER_DATABASE_EXPORT` intent. Opening the app (once each time, at least 15 minutes apart) or tapping **Load latest** then runs it, and the app looks for the new file once, 90 seconds later. With this set up, Auto fetch and Auto export can stay off in Gadgetbridge to save battery. Paste the webhook link into **Your details** in the app. The link stays on your device and the call carries no health data, but it does go through MacroDroid's server. Don't put the link in this repository.
+A web page can't start another app, so this uses [MacroDroid](https://www.macrodroid.com). Make two macros:
+
+| Macro | Trigger | Action (Send Intent, broadcast) |
+|---|---|---|
+| Strap ask | Webhook (URL) | `nodomain.freeyourgadget.gadgetbridge.command.ACTIVITY_SYNC` |
+| Strap export | Intent received: `nodomain.freeyourgadget.gadgetbridge.action.ACTIVITY_SYNC_FINISH` | `nodomain.freeyourgadget.gadgetbridge.command.TRIGGER_DATABASE_EXPORT` |
+
+**Keep them separate.** If the macro that waits for a finished sync also starts one, it loops forever and drains the phone and the band.
+
+Opening the app (once each time, at least 15 minutes apart) or tapping **Load latest** then runs it, and the app looks for the new file once, 90 seconds later. With this set up, Auto fetch and Auto export can stay off in Gadgetbridge to save battery. Paste the webhook link into **Your details** in the app. The link stays on your device and the call carries no health data, but it does go through MacroDroid's server. Don't put the link in this repository.
 
 ## What is stored where
 
@@ -22,6 +31,8 @@ A web page can't start another app, so this uses [MacroDroid](https://www.macrod
 |---|---|---|
 | Food, symptoms, drinks, habits, strength sets, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` |
 | Settings, activity names, joins and splits | Yes | `Readiness/readiness-log.json` |
+| Your recipes | Yes | `Readiness/readiness-log.json` |
+| Your private food file | Yes | No |
 | Your town for local weather | Yes | No |
 | Processed band data | Yes | `Readiness/readiness-band.json` |
 | Original Gadgetbridge export | No | No |
@@ -33,6 +44,14 @@ A web page can't start another app, so this uses [MacroDroid](https://www.macrod
 ## Local weather (optional)
 
 Choose a town on **Today** to get heat, water and sun reminders. The app sends the town you search for, or your location rounded to about 1 km, to [Open-Meteo](https://open-meteo.com) and nothing else. The free service is for non-commercial use, and its data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Food, FODMAPs and your stomach
+
+Each food you log is split into ingredients with typical grams for one serve, and you can edit any recipe. The app adds up six FODMAPs across everything eaten in a sitting and compares them with published low-FODMAP limits. After 21 days with food and a stomach check-in, it looks for links between those amounts and each symptom, using shuffled days to judge what chance alone would produce.
+
+- The ingredient table is this project's own estimate from published papers and public food lists. It holds no data from the Monash University FODMAP Diet app and isn't linked to Monash University.
+- You can load a private food file (`strap-foods` JSON) to use your own figures. It stays in that browser and isn't synced.
+- A result is a pattern, not a diagnosis. In tests on made-up diaries, common FODMAPs such as fructans were usually missed.
 
 ## Limits
 

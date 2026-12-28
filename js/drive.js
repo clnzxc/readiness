@@ -31,7 +31,7 @@ async function write(id,name,kind,data,extra,folder){const m={appProperties:{app
 /* Join two copies. Log entries: keep everything from both, minus deletions. Names: newest wins. Settings: newest wins,
    except that a device which has never synced can't overrule what's already in Drive. */
 function join2(r,first){const S=cleanSet(r.set),L=cleanLog(r.log),mine=!first&&(P.u||0)>=(S.u||0),A=mine?S:P,B=mine?P:S,del={...S.del,...P.del};
- const set={...A,...B,names:mergeNames(S.names,P.names),sym:[...new Set([...(S.sym||[]),...(P.sym||[])])],hab:[...new Set([...(S.hab||[]),...(P.hab||[])])],feel:{...A.feel,...B.feel},del,u:Math.max(P.u||0,S.u||0)};Object.keys(set.feel).forEach(k=>set.feel[k]===undefined&&delete set.feel[k]);
+ const set={...A,...B,names:mergeNames(S.names,P.names),sym:[...new Set([...(S.sym||[]),...(P.sym||[])])],hab:[...new Set([...(S.hab||[]),...(P.hab||[])])],feel:{...A.feel,...B.feel},...(A.rec||B.rec?{rec:{...A.rec,...B.rec}}:{}),del,u:Math.max(P.u||0,S.u||0)};Object.keys(set.feel).forEach(k=>set.feel[k]===undefined&&delete set.feel[k]);
  const M=new Map([...L,...LOG].filter(x=>!del[x.id]).map(x=>[x.id,x]));return{set,log:[...M.values()].sort((a,b)=>a.t-b.t)}}
 const typing=()=>$('dlg').open||['INPUT','SELECT'].includes(document.activeElement?.tagName)&&document.activeElement.type!=='file';
 
@@ -40,7 +40,7 @@ async function sync(){if(busy){again=true;return}if(!live()){paint();return}busy
   if(!dir)dir=(await(await call(API+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Readiness',mimeType:'application/vnd.google-apps.folder',appProperties:{app:'readiness',kind:'folder'}})})).json()).id;
   const logs=of('log'),R=[];for(const f of logs)R.push(await body(f.id));
   const seen=SY.dirty||0,before=JSON.stringify([P,LOG]);R.forEach(r=>{if(r?.app!=='readiness')throw Error('The log file in Drive can’t be read.');const j=join2(r,!SY.at);P=j.set;LOG=j.log});
-  if(JSON.stringify([P,LOG])!==before){changed=true;C={};save('rp3',P);mirror();const ids=new Set(LOG.map(x=>x.id)),gone=Object.keys(P.del||{});tx('readwrite',s=>{LOG.forEach(x=>s.put(x));gone.forEach(i=>ids.has(i)||s.delete(i))})}
+  if(JSON.stringify([P,LOG])!==before){changed=true;C={};fClear();save('rp3',P);mirror();const ids=new Set(LOG.map(x=>x.id)),gone=Object.keys(P.del||{});tx('readwrite',s=>{LOG.forEach(x=>s.put(x));gone.forEach(i=>ids.has(i)||s.delete(i))})}
   const out={app:'readiness',v:1,set:P,log:LOG};if(logs.length!==1||JSON.stringify({set:cleanSet(R[0].set),log:R[0].log})!==JSON.stringify({set:cleanSet(P),log:LOG}))await write(logs[0]?.id,'readiness-log.json','log',out,{},dir);
   for(const f of logs.slice(1))await call(API+'/'+f.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'});
   const band=of('band')[0],bl=+band?.appProperties.last||0;

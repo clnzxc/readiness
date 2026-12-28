@@ -6,3 +6,4 @@ readiness-log*.json
 readiness-band*.json
 client_secret*.json
 .DS_Store
+strap-foods*.json
