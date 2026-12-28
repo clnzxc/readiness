@@ -157,21 +157,26 @@ function plan(k){const j=jump(k),r0=ready(k),r={...r0,lv:Math.min(r0.lv,j?(j.c==
 const YR=x=>Math.log(x)/.0866;
 const N={vo2:{m:[[25,54],[35,49],[45,47],[55,42],[65,39],[75,34]],f:[[25,43],[35,40],[45,38],[55,34],[65,31],[75,27]]},hrv:{m:[[25,52],[35,45],[45,40],[55,37],[65,36]],f:[[25,46],[35,41],[45,35],[55,33],[65,32]]}};
 const norm=(t,a,sex)=>sex==='o'?(interp(a,N[t].m)+interp(a,N[t].f))/2:interp(a,N[t][sex]);
-const bodyAge=k=>memo('g'+k,()=>{const p=prof(),a=age(k);if(!a||!p.sex||!p.h||!p.w)return{ask:1};
+const bodyAge=k=>memo('g'+k,()=>{const p=prof(),a=age(k);if(!a||!p.sex||!p.h||!p.w)return{ask:1};if(a<18)return{young:1};
  const R=win(D.rhr,k,0,27),V=win(D.hrv,k,0,27),S=win(D.sleep,k,0,27);if(R.length<7||V.length<7)return{few:Math.min(R.length,V.length)};
  const rhr=avg(R),hrv=Math.exp(avg(V.map(Math.log))),bmi=p.w/(p.h/100)**2;let ss=[];for(let i=0;i<28;i++)ss.push(...acts(add(k,-i)).filter(w=>w.e-w.s>=6e5));
- const z=zones(),per=ss.length/4,hard=ss.filter(w=>w.zm[4]+w.zm[5]>=8).length/4,sw=ss.filter(w=>w.avg>=z.b[1]).length>=ss.length/2,dur=avg(ss.map(w=>(w.e-w.s)/6e4))||0;
- const fr=per<.75?0:per<1.75?1:per<4?2:3,pa=(fr?(hard>=1?10:sw?5:0):0)+fr+(dur>=30?1.5:1);
- const nes={m:92.05-.327*a-.933*bmi-.167*rhr+.257*pa,f:70.77-.244*a-.749*bmi-.107*rhr+.213*pa};let vo=p.sex==='o'?(nes.m+nes.f)/2:nes[p.sex],src='estimated from resting heart rate, activity, height and weight';
- const bv=D.wk.filter(w=>w.x.vo2>=15&&w.x.vo2<=90&&w.s<start(k,1)&&w.s>start(k,-60)).map(w=>w.x.vo2);if(bv.length){vo=med(bv.slice(-5));src='from your band’s recent workouts'}
+ const z=zones(),per=ss.length/4,hard=ss.filter(w=>w.zm[4]+w.zm[5]>=8).length/4,dur=avg(ss.map(w=>(w.e-w.s)/6e4))||0;
+ /* Nes scoring, blended between its steps so one extra session can't make body age jump. Top marks need about half your sessions to be hard */
+ const fr=interp(per,[[0,0],[1,1],[2.5,2],[5,3]]),zs=ss.length?ss.filter(w=>w.avg>=z.b[1]).length/ss.length:0,hs=ss.length?hard*4/ss.length:0,pa=(5*clip(zs/.5,0,1)+5*clip(hs/.5,0,1))*clip(per/.75,0,1)+fr+interp(dur,[[15,1],[30,1.5]]);
+ const nes={m:92.05-.327*a-.933*bmi-.167*rhr+.257*pa,f:70.77-.244*a-.749*bmi-.107*rhr+.213*pa};let see=p.sex==='f'?5.14:5.7;   /* published standard error, Nes 2011 */
+ let vo=p.sex==='o'?(nes.m+nes.f)/2:nes[p.sex],src='estimated from resting heart rate, activity, height and weight';
+ const bv=D.wk.filter(w=>w.x.vo2>=15&&w.x.vo2<=90&&w.s<start(k,1)&&w.s>start(k,-60)).map(w=>w.x.vo2);if(bv.length){vo=med(bv.slice(-5));src='from your band’s recent workouts';see=4.6}
+ if(P.vo2>=15&&P.vo2t&&start(k,1)>P.vo2t-30*DAY&&start(k)-P.vo2t<365*DAY){vo=P.vo2;src='from your lab test';see=2.2}
  const ref=norm('vo2',a,p.sex),hr=norm('hrv',a,p.sex),out=[],ad=(n,y,d,t)=>out.push({n,y,d,t});
  ad('Fitness (VO₂max)',-clip((vo-ref)/3.5,-4,4)*YR(1/.86),`${vo.toFixed(0)} ml/kg/min, ${src}. Average for your age: ${ref.toFixed(0)}.`,'Two or three zone 2 sessions a week plus one interval session is the biggest lever you have.');
  ad('HRV',-clip(Math.log(hrv/hr)/.45*1.5,-3,3),`${hrv.toFixed(0)} ms over 28 nights. Typical overnight figure for your age: ${hr.toFixed(0)} ms.`,'Regular sleep, less alcohol and steady easy training tend to lift HRV over months.');
  ad('Resting heart rate',clip((rhr-65)/10*YR(1.09)/2,-1.5,1.5),`${rhr.toFixed(0)} bpm. Counted at half weight because fitness already includes it.`,'More easy aerobic time brings this down.');
  const rc=[];for(let i=0;i<42;i++)acts(add(k,-i)).forEach(w=>w.rec&&rc.push(w.rec));if(rc.length>=2){const m=med(rc);ad('Recovery after hard efforts',-clip((m-25)/10*YR(1.09),-2,2),`Heart rate falls about ${Math.round(m)} bpm in a minute (${rc.length} sessions). Estimated from one reading a minute.`,'Interval training improves how fast your heart rate settles.')}
- if(S.length>=7){const t=avg(S.map(s=>asleep(s)+(s.nap||0))),v=sd(S.map(mid));ad('Sleep length',t<420?clip((420-t)/60,0,1.5)*YR(1.14):0,`${hm(t)} a night. Under 7 hours adds years here.`,'Move bedtime earlier in 15-minute steps.');const Q=sri(k,28);if(Q!=null){const q=interp(Q,SRIP);ad('Sleep regularity',YR(interp(q,[[10,1],[30,.8],[50,.75],[70,.72],[90,.7]])/.75),`Regularity index ${Math.round(Q)}. More regular than ${Math.round(q)}% of UK Biobank.`,'Fix your wake time first, weekends included.')}}
+ if(S.length>=7){const t=avg(S.map(s=>asleep(s)+(s.nap||0))),v=sd(S.map(mid));ad('Sleep length',t<420?clip((420-t)/60,0,1.5)*YR(1.06):0,`${hm(t)} a night. Under 7 hours adds years here.`,'Move bedtime earlier in 15-minute steps.');const Q=sri(k,28);if(Q!=null){const q=interp(Q,SRIP);ad('Sleep regularity',YR(interp(q,[[10,1],[30,.8],[50,.75],[70,.72],[90,.7]])/.75),`Regularity index ${Math.round(Q)}. More regular than ${Math.round(q)}% of UK Biobank.`,'Fix your wake time first, weekends included.')}}
  const y=out.reduce((s,x)=>s+x.y,0),T=N.vo2;let fa=20;for(let q=20;q<=85;q+=.5){const e=q<=75?norm('vo2',q,p.sex):norm('vo2',75,p.sex)-(q-75)*.5;if(e>=vo)fa=q}
- return{age:a,v:a+clip(y,-15,15),out,vo,fa,rc:rc.length}});
+ /* 1 SD: error in the fitness estimate, plus smaller allowances for HRV, recovery and the study slopes (this app's own) */
+ const s=Math.sqrt((see/3.5*YR(1/.86))**2+.33**2+(rc.length>=2?(8/Math.sqrt(rc.length)/10*YR(1.09))**2:0)+out.reduce((q,x)=>q+(x.y*.15)**2,0));
+ return{age:a,v:Math.max(18,a+clip(y,-15,15)),out,vo,fa,see,s,src,rc:rc.length}});
 
 /* one body-age point per day, and the pace it is changing at */
 const ageTrend=()=>memo('T',()=>{const ks=Object.keys(D.rhr).sort();if(!ks.length)return[];const o=[];for(let k=ks[0];k<=latest;k=add(k,1)){const g=bodyAge(k);if(g.v&&win(D.rhr,k,0,27).length>=14)o.push({k,v:g.v,a:g.age})}return o});

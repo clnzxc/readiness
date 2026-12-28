@@ -14,7 +14,7 @@ To run your own copy with Drive sync, follow [SETUP.md](SETUP.md).
 
 ## Fetch new data when the app opens (Android, optional)
 
-A web page can't start another app, so this uses [MacroDroid](https://www.macrodroid.com). Make one macro with a **Webhook (URL)** trigger and three actions: send the `ACTIVITY_SYNC` intent, wait 60 seconds, send the `TRIGGER_DATABASE_EXPORT` intent. Opening the app (at most every 30 minutes) or tapping **Load latest** then runs it, and the app looks for the new file once, 90 seconds later. With this set up, Auto fetch and Auto export can stay off in Gadgetbridge to save battery. Paste the webhook link into **Your details** in the app. The link stays on your device and the call carries no health data, but it does go through MacroDroid's server. Don't put the link in this repository.
+A web page can't start another app, so this uses [MacroDroid](https://www.macrodroid.com). Make one macro with a **Webhook (URL)** trigger and three actions: send the `ACTIVITY_SYNC` intent, wait 60 seconds, send the `TRIGGER_DATABASE_EXPORT` intent. Opening the app (once each time, at least 15 minutes apart) or tapping **Load latest** then runs it, and the app looks for the new file once, 90 seconds later. With this set up, Auto fetch and Auto export can stay off in Gadgetbridge to save battery. Paste the webhook link into **Your details** in the app. The link stays on your device and the call carries no health data, but it does go through MacroDroid's server. Don't put the link in this repository.
 
 ## What is stored where
 
@@ -27,7 +27,7 @@ A web page can't start another app, so this uses [MacroDroid](https://www.macrod
 | Original Gadgetbridge export | No | No |
 
 - The app asks for the `drive.file` permission, so it can only reach files it created.
-- The Google token is held in memory and never saved. Google ends it after about an hour, so tap **Sync** when you open the app.
+- The Google token is saved in this browser until Google ends it, after about an hour. It only reaches files this app made. The next thing you log renews it, which may briefly open a Google window.
 - When two devices have both changed, log entries from both are kept and the newest settings win.
 
 ## Local weather (optional)
