@@ -27,9 +27,10 @@ const effect=w=>{const z=zones(),R=z.max-z.rest,h=w.h.map(x=>x?(x-z.rest)/R:null
  const f=(v,b)=>+Math.min(5,v<b?v/b:1+Math.log2(v/b)).toFixed(1);return{ae:f(T+1.5*Math.min(16,hard),25),an:f(Math.min(4,near*.3)+big*1.3+small*.6,3),T:Math.round(T),hard,near,surges:big+small}};
 const EFW=v=>['Little','Light','Maintains','Builds','Big session','Extreme'][Math.floor(v)];
 /* points so far, even on a day with few readings, and the average of the 14 days before */
-const pts=k=>zmin(series(start(k),start(k,1)),zones().b).reduce((s,m,i)=>s+(i>1?m*i:0),0);
+const pts=k=>zpts(zmin(series(start(k),start(k,1)),zones().b))+(lifted(k)?.add||0);
 const usual14=k=>{const b=[];for(let i=1;i<=14;i++){const v=load(add(k,-i));if(v!=null)b.push(v)}return b.length>=5?avg(b):null};
-const load=k=>memo('l'+k,()=>{const a=series(start(k),start(k,1)),n=a.filter(x=>x).length;if(n<360)return null;return zmin(a,zones().b).reduce((s,m,i)=>s+(i>1?m*i:0),0)});
+const load=k=>{const v=hrLoad(k);return v==null?null:v+(lifted(k)?.add||0)};
+const hrLoad=k=>memo('l'+k,()=>{const a=series(start(k),start(k,1)),n=a.filter(x=>x).length;if(n<360)return null;return zmin(a,zones().b).reduce((s,m,i)=>s+(i>1?m*i:0),0)});
 
 /* recorded workouts plus sustained efforts, joined when they are really one session */
 const cutAt=(l,a,b)=>(l||[]).some(t=>t>=a-6e4&&t<=b+6e4);
@@ -96,7 +97,7 @@ const GR={energy:[[25,45,65,80],['Empty','Low','Okay','Good','Full']],ready:[[30
 const grade=(t,v)=>{const g=GR[t],i=g[0].filter(x=>v>=x).length;return{i,c:g[2]?g[2][i]:i,w:g[1][i]}};
 
 /* load: this week against your usual week (last 28 days) */
-const wkLoad=(e,add0=0)=>{const g=n=>{const a=[];for(let i=0;i<n;i++){const v=load(add(e,-i));if(v!=null)a.push(v)}return a};const a=g(7),c=g(28);if(a.length<4||c.length<14)return{n:c.length};if(add0)a[0]+=add0,c[0]+=add0;const A=avg(a)*7,U=Math.max(avg(c)*7,100);return{A,U,r:A/U,n:c.length}};
+const wkLoad=(e,add0=0)=>{const g=n=>{const a=[];for(let i=0;i<n;i++){const v=(liftOld()?load:hrLoad)(add(e,-i));if(v!=null)a.push(v)}return a};const a=g(7),c=g(28);if(a.length<4||c.length<14)return{n:c.length};if(add0)a[0]+=add0,c[0]+=add0;const A=avg(a)*7,U=Math.max(avg(c)*7,100);return{A,U,r:A/U,n:c.length}};
 const loadInfo=k=>memo('L'+k,()=>{const y=wkLoad(add(k,-1)),t=load(k)!=null?wkLoad(k):{},b=(t.r||0)>(y.r||0)?t:y;if(b.r==null)return{need:Math.max(1,14-Math.max(y.n||0,t.n||0))};
  let hard=null;for(let i=0;i<90;i++){const e=add(k,-i),z=zmin(series(start(e),start(e,1)),zones().b);if(z[4]+z[5]>=8){hard=i;break}}
  return{p:Math.round(b.r*100),ry:y.r,A:b.A,U:b.U,n:b.n,hard}});
@@ -104,12 +105,14 @@ const loadInfo=k=>memo('L'+k,()=>{const y=wkLoad(add(k,-1)),t=load(k)!=null?wkLo
 const jump=k=>{const l=loadInfo(k),r=ready(k),sick=health(k).f.length>=2;if(l.need)return null;const h=l.hard==null?99:l.hard,x=(c,t,g)=>({c,t,g});
  if(sick)return x(0,'Rest today','Body signals are off. Wait until they settle.');
  if(l.p>150)return x(0,'Ease off','This week is far above your usual.');
+ const lg=legHold(k);if(lg&&!((nextMove(k)?.c??9)<2)&&!(r.v!=null&&r.lv===0))return x(lg.soft?3:2,lg.t,lg.d);
  if(h>=28)return x(2,'Rebuild first','Four weeks or more without a hard day. Start at about half your usual.');
  if(h>=14)return x(3,'Ease back in',`${h} days since a hard day. Do half a session, then two easy days.`);
  if(r.v!=null&&r.lv===0)return x(1,'Take it easy','Readiness is low, so keep it light.');
  const nm=nextMove(k);if(nm&&nm.c<3)return x(nm.c,nm.t,nm.d);   // hours since the last hard session, and energy left
  if(l.p>130)return x(2,'Hold steady','Load is high. Swap intensity for easy work.');
  if(r.v!=null&&r.lv===1)return x(3,'Moderate only','Load is fine, but readiness isn’t there yet.');
+ const sg=seasonCap(k);if(sg)return x(sg.c,sg.t,sg.d);
  return x(4,'Go hard',l.p<80?'You’ve been light lately, so there’s room.':'Load and readiness both support it.')};
 
 const ready=k=>memo('r'+k,()=>{const hv=hrvInfo(k),h=rel(D.rhr,k,1.5),sl=sleepScore(k),parts=[],y=add(k,-1);

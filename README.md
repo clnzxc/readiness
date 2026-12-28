@@ -52,6 +52,8 @@ Each food you log is split into ingredients with typical grams for one serve, an
 
 - The ingredient table is this project's own estimate from published papers and public food lists. It holds no data from the Monash University FODMAP Diet app and isn't linked to Monash University.
 - You can load a private food file (`strap-foods` JSON) to use your own figures. It stays in that browser and isn't synced.
+- The weekly plan arranges sessions by muscle group around training nights, games and how you've recovered before. It never blocks anything. Studies back the direction; the mix and spacing scores are this app's own.
+- Lifting counts towards load as effort (1 to 10) × minutes, less any heart rate points from the same session. Hard leg sessions hold back sprint advice for 48 to 72 hours. The scaling and cut-offs are this app's own.
 - The poo log records shape (seven-point scale), stickiness and warning signs. It runs the same kind of test against FODMAPs, fat, alcohol, caffeine, spicy food and magnesium. Stickiness has barely been studied, so treat it as your own pattern.
 - A result is a pattern, not a diagnosis. In tests on made-up diaries, common FODMAPs such as fructans were usually missed.
 

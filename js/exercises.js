@@ -541,4 +541,5 @@ const EXL=[["d-alternate-incline-dumbbell-curl","Alternate Incline Dumbbell Curl
 [2]],
 ["k-two-arm-kettlebell-row","Two-Arm Kettlebell Row","K",[6],
 [3,5]]];
+EXL.push(["t-trap-bar-b-stance-squat","Trap Bar B-Stance Squat","T",[10,9],[11]],["b-vertical-jump","Vertical Jump","B",[10,9],[12]],["b-band-assisted-jump","Band-Assisted Jump","B",[10,9],[12]],["b-box-jump","Box Jump","B",[10,9],[12]],["b-broad-jump","Broad Jump","B",[9,10],[11]],["b-nordic-hamstring-curl","Nordic Hamstring Curl","B",[11],[]],["b-copenhagen-plank","Copenhagen Plank","B",[13],[8],1]);
 const EXM=new Map(EXL.map(e=>[e[0],e]));

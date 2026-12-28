@@ -26,10 +26,12 @@ const EW=[['Readiness',.5,k=>ready(k).v,[[0,0],[45,45],[67,72],[75,80],[90,100]]
 const dawn=k=>memo('dw'+k,()=>{const L=EW.map(([n,w,f,m])=>{const v=f(k);return v==null?null:{n,w,v,s:interp(v,m)}}).filter(Boolean);if(!L.length)return{v:75,L:[]};const W=L.reduce((a,x)=>a+x.w,0);L.forEach(x=>x.off=(100-x.s)*x.w/W);return{v:Math.round(100-L.reduce((a,x)=>a+x.off,0)),L}});
 const EN=()=>memo('EN',()=>{const z=zones(),R=z.max-z.rest,s=prof().sex,q=s==='f'?[.86,1.67]:s==='m'?[.64,1.92]:[.75,1.8],end=D.last,t0=Math.max(D.t0*6e4,end-60*DAY),a=Math.floor(t0/3e5)*3e5,n=Math.max(0,Math.floor((end-a)/3e5)+1),v=new Float32Array(n),tr=new Float32Array(n),st=new Float32Array(n),zz=new Uint8Array(n),wake=new Map;
  const seg=Object.entries(D.sleep).filter(([,x])=>x.e>a).map(([k,x])=>({k,i:Math.max(0,Math.floor((x.s-a)/3e5)),j:Math.min(n-1,Math.ceil((x.e-a)/3e5))})).filter(x=>x.i<n&&x.j>x.i).sort((p,q)=>p.i-q.i);
+ /* lifting that heart rate missed, spread over the session at the same rate as other training */
+ const lf=new Map;for(let k=key(a);k<=key(end);k=add(k,1)){const f=lifted(k);if(!f?.add)continue;const j=Math.floor((f.t-a)/3e5),c=Math.max(1,Math.round(f.m/5));for(let i=j-c+1;i<=j;i++)lf.set(i,(lf.get(i)||0)+f.add*.1/c)}
  let e=70,g=0;for(let i=0;i<n;i++){while(seg[g]&&i>seg[g].j)g++;const S=seg[g];
   if(S&&i>=S.i){if(S.e0==null){S.e0=e;S.to=dawn(S.k).v}const x=(i-S.i)/(S.j-S.i);zz[i]=1;e=S.e0+(S.to-S.e0)*(1-Math.exp(-3*x))/(1-Math.exp(-3));if(i===S.j)wake.set(S.k,i)}
   else{const t=a+i*3e5;let T=0;for(let m=0;m<5;m++){const h=hrAt(t+m*6e4),x=h?(h-z.rest)/R:0;if(x>=.35)T+=Math.min(1,x)*q[0]*Math.exp(q[1]*Math.min(1,x))}
-   tr[i]=T*.22;const w=stressAt(t);st[i]=w&&!T?Math.max(0,(w-40)/60*.12):0;e-=.165+tr[i]+st[i]}
+   tr[i]=T*.22+(lf.get(i)||0);const w=stressAt(t);st[i]=w&&!T?Math.max(0,(w-40)/60*.12):0;e-=.165+tr[i]+st[i]}
   e=clip(e,5,100);v[i]=e}return{a,n,v,tr,st,zz,wake}});
 const energy=k=>memo('en'+k,()=>{const E=EN(),i0=Math.max(0,Math.ceil((start(k)-E.a)/3e5)),i1=Math.min(E.n,Math.ceil((start(k,1)-E.a)/3e5));if(!E.n||i1-i0<12||start(k)-E.a<2*DAY)return null;
  const s=D.sleep[k],w=s?clip(E.wake.get(k)??Math.ceil((s.e-E.a)/3e5),i0,i1-1):i0;let tr=0,st=0,base=0,got=0;for(let i=w;i<i1;i++){tr+=E.tr[i];st+=E.st[i];if(!E.zz[i])base+=.165}if(s){const b=clip(Math.floor((s.s-E.a)/3e5),0,i1-1);got=E.v[w]-E.v[b]}
@@ -48,6 +50,7 @@ function nextMove(k){const e=energy(k),c=recover(k),r=ready(k),sick=health(k).f.
  if(c.left>0&&c.t===2)return X(e.now<45||c.left>24?1:2,c.left>24?'Easy only':'Easy to moderate',`Your last hard session ended ${Math.round(c.h)} hours ago. Give it about ${hrs} more before going hard again.`);
  if(r.v!=null&&r.lv===0)return X(1,'Easy only','You’ve had enough hours since your last hard session, but readiness is still low.');
  if(e.now<45)return X(1,'Easy only','Enough time has passed since your last hard session, but today has used most of your battery.');
+ const lg=legHold(k);if(lg)return X(lg.soft?3:2,lg.t,lg.d);
  if(c.left>0)return X(2,'Keep it moderate',`Your last solid session ended ${Math.round(c.h)} hours ago. Hard work is better after about ${hrs} more.`);
  if(r.v!=null&&r.lv===1)return X(3,'Moderate is fine','You’ve recovered from your last hard session. Readiness suggests holding a little back.');
  return X(4,'Good to go hard',c.last?`It’s been ${c.h>72?Math.round(c.h/24)+' days':Math.round(c.h)+' hours'} since your last hard session and you have energy left.`:'No hard session in two weeks and you have energy left. Build back up gradually.')}
