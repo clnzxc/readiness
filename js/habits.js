@@ -13,9 +13,11 @@ function addHab(v){v=v.trim().replace(/\s+/g,' ').slice(0,24);if(v&&v!=='-'&&!ha
 const HO=[['Sleep score',d=>sleepScore(d)?.v,1,0,'','Sleep'],['Readiness',d=>ready(d).early?null:ready(d).v,1,0,'','Ready'],['Morning energy',d=>D.sleep[d]&&!ready(d).early&&dawn(d).L.length>2?dawn(d).v:null,1,0,'','Energy'],['HRV',d=>D.hrv[d],1,1,'ms'],['Time asleep',d=>D.sleep[d]&&asleep(D.sleep[d]),1,0,'min'],['Resting heart rate',d=>D.rhr[d],-1,0,'bpm']];
 const BOOZE=/\b(beers?|wines?|vodka|whisk(e)?y|gin|rum|tequila|cocktails?|champagne|prosecco|cider|sake|soju|alcohol|spritz|margaritas?)\b/i;
 /* each habit, and each food you log, as days with and days without it. Drinks in the food log count as alcohol */
-function factor(h,food){const F=LOG.filter(e=>e.k==='food'),H=LOG.filter(e=>e.k==='hab');if(food){const Y=new Set(F.filter(e=>e.f.some(n=>n.toLowerCase()===h)).map(e=>key(e.t)));return[Y,new Set(F.map(e=>key(e.t)).filter(d=>!Y.has(d)))]}
+/* only days with band results can be compared, so diary entries from before the first one are skipped */
+const recent=()=>{const f=D?[...Object.keys(D.sleep),...Object.keys(D.hrv),...Object.keys(D.rhr||{})].reduce((a,b)=>a<b?a:b,'9999'):'9999',t=f==='9999'?Infinity:start(f,-3);let i=LOG.length;while(i>0&&LOG[i-1].t>=t)i--;return LOG.slice(i)};
+function factor(h,food){const LR=recent(),F=LR.filter(e=>e.k==='food'),H=LR.filter(e=>e.k==='hab');if(food){const Y=new Set(F.filter(e=>e.f.some(n=>n.toLowerCase()===h)).map(e=>key(e.t)));return[Y,new Set(F.map(e=>key(e.t)).filter(d=>!Y.has(d)))]}
  const Y=new Set(H.filter(e=>e.h===h).map(e=>key(e.t)));if(h==='Alcohol')F.forEach(e=>e.f.some(n=>BOOZE.test(n)&&!/free|zero|ginger/i.test(n))&&Y.add(key(e.t)));return[Y,new Set(H.map(e=>key(e.t)).filter(d=>!Y.has(d)))]}
-const foods=()=>{const n={};LOG.forEach(e=>e.k==='food'&&new Set(e.f.map(x=>x.toLowerCase())).forEach(x=>(n[x]??=new Set).add(key(e.t))));return Object.entries(n).filter(([x,s])=>s.size>=7&&!BOOZE.test(x)).sort((a,b)=>b[1].size-a[1].size).slice(0,8).map(x=>x[0])};
+const foods=()=>{const n={};recent().forEach(e=>e.k==='food'&&new Set(e.f.map(x=>x.toLowerCase())).forEach(x=>(n[x]??=new Set).add(key(e.t))));return Object.entries(n).filter(([x,s])=>s.size>=7&&!BOOZE.test(x)).sort((a,b)=>b[1].size-a[1].size).slice(0,8).map(x=>x[0])};
 function impact(h,food){if(!D)return null;const[Y,NO]=factor(h,food);if(!Y.size)return null;const first=[...Y].sort()[0];
  /* supplements are often taken every day, so also compare with the 6 weeks before the first tick.
     A before-and-after comparison is weak, so it's never called a clear pattern */

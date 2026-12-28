@@ -29,7 +29,7 @@ Opening the app (once each time, at least 15 minutes apart) or tapping **Load la
 
 | Data | In the browser | In your Drive, if sync is on |
 |---|---|---|
-| Food, symptoms, drinks, habits, strength sets, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` |
+| Food, symptoms, drinks, habits, strength sets, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` for this year, one `readiness-log-YYYY.json` for each past year |
 | Settings, activity names, joins and splits | Yes | `Readiness/readiness-log.json` |
 | Your recipes | Yes | `Readiness/readiness-log.json` |
 | Your private food file | Yes | No |
@@ -39,6 +39,7 @@ Opening the app (once each time, at least 15 minutes apart) or tapping **Load la
 
 - The app asks for the `drive.file` permission, so it can only reach files it created.
 - The Google token is saved in this browser until Google ends it, after about an hour. It only reaches files this app made. The next thing you log renews it, which may briefly open a Google window.
+- Only files that changed are sent or fetched, so a long diary doesn't slow down syncing.
 - When two devices have both changed, log entries from both are kept and the newest settings win.
 
 ## Local weather (optional)
@@ -51,6 +52,7 @@ Each food you log is split into ingredients with typical grams for one serve, an
 
 - The ingredient table is this project's own estimate from published papers and public food lists. It holds no data from the Monash University FODMAP Diet app and isn't linked to Monash University.
 - You can load a private food file (`strap-foods` JSON) to use your own figures. It stays in that browser and isn't synced.
+- The poo log records shape (seven-point scale), stickiness and warning signs. It runs the same kind of test against FODMAPs, fat, alcohol, caffeine, spicy food and magnesium. Stickiness has barely been studied, so treat it as your own pattern.
 - A result is a pattern, not a diagnosis. In tests on made-up diaries, common FODMAPs such as fructans were usually missed.
 
 ## Limits

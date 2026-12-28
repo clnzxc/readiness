@@ -14,18 +14,20 @@ const GH=36e5,WIN1=[.5*GH,8*GH],WIN2=[8*GH,48*GH];
    doubling scale: 1x the limit = 1, 3x = 2, 7x = 3, 15x or more = 4. Symptoms rise with dose but level off */
 const dz=x=>Math.min(4,Math.log2(1+x));
 /* days: [{t0, food:[{t,w:[...]}], chk:[{t,y:{}}], z:number|null}] in order, one per calendar day, t0 = local midnight */
-function gutStats(days,K,{perms=2000,seed=7,alpha=.006,minDay=6}={}){
- const nK=K.length,good=[];days.forEach((d,i)=>{if(d.food.length>=2&&d.chk.length)good.push(i)});const ND=good.length;if(ND<21)return null;
+function gutStats(days,K,{perms=2000,seed=7,alpha=.006,minDay=6,win=[WIN1,WIN2],lin=[]}={}){
+ const nK=K.length,good=[],Ln=new Set(lin);days.forEach((d,i)=>{if(d.food.length>=2&&d.chk.length)good.push(i)});const ND=good.length;if(ND<21)return null;
  const syn={};good.forEach(i=>days[i].chk.forEach(c=>Object.keys(c.y).forEach(s=>syn[s]=(syn[s]||0)+1)));
  const rowsAll=[];good.forEach((i,g)=>days[i].chk.forEach(c=>rowsAll.push({g,o:c.t-days[i].t0,y:c.y,z:days[i].z})));
  const O=Object.keys(syn).filter(s=>{const v=rowsAll.map(r=>r.y[s]).filter(x=>x!=null);return v.length>=21&&v.filter(x=>x>0).length>=5&&new Set(v).size>1}).slice(0,6);if(!O.length)return{none:1,nd:ND};
  /* fortnight blocks: swaps stay inside a block, and each block has its own average */
  const nb=Math.max(1,Math.round(ND/14)),bl=g=>Math.min(nb-1,Math.floor(g*nb/ND)),B=[...Array(nb)].map(()=>[]);for(let g=0;g<ND;g++)B[bl(g)].push(g);
+ /* things in nearly every meal, like fat, would max out the doubling scale. They're measured against the person's own day-to-day spread instead */
+ const sc=K.map((_,j)=>{if(!Ln.has(j))return 1;const v=good.map(i=>days[i].food.reduce((a,f)=>a+f.w[j],0)),m=v.reduce((a,b)=>a+b,0)/v.length;return Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1}),ds=(x,j)=>Ln.has(j)?x/sc[j]:dz(x);
  const n=rowsAll.length,W=2;
  /* dose for every check-in as if it had happened on each day of its block */
- const E=rowsAll.map(r=>{const b=B[bl(r.g)],m=new Float64Array(b.length*nK*W);b.forEach((g,bi)=>{const di=good[g],T=days[di].t0+r.o;for(let k=di-2;k<=di;k++){const D=days[k];if(!D)continue;for(const f of D.food){const a=T-f.t,w=a>=WIN1[0]&&a<WIN1[1]?0:a>=WIN2[0]&&a<WIN2[1]?1:-1;if(w<0)continue;for(let j=0;j<nK;j++)m[(bi*W+w)*nK+j]+=f.w[j]}}
-  for(let j=0;j<nK;j++){const q=bi*W*nK;m[q+j]=dz(m[q+j]);m[q+nK+j]=dz(m[q+nK+j])}});return m});
- const dd=(g,j)=>dz(days[good[g]].food.reduce((a,f)=>a+f.w[j],0)),wi=K.map((_,j)=>{const v=good.map((_,g)=>Math.min(4,dd(g,j))),o=v.slice().sort((x,y)=>x-y),lo=o[minDay-1],hi=o[ND-minDay];return[v.filter(x=>x>=lo+1).length,v.filter(x=>x<lo+1).length,hi-lo>=1&&1,o[ND>>1]]}),
+ const E=rowsAll.map(r=>{const b=B[bl(r.g)],m=new Float64Array(b.length*nK*W);b.forEach((g,bi)=>{const di=good[g],T=days[di].t0+r.o;for(let k=di-Math.ceil(win[1][1]/GH/24);k<=di;k++){const D=days[k];if(!D)continue;for(const f of D.food){const a=T-f.t,A=a>=win[0][0]&&a<win[0][1],B1=a>=win[1][0]&&a<win[1][1];if(A)for(let j=0;j<nK;j++)m[bi*W*nK+j]+=f.w[j];if(B1)for(let j=0;j<nK;j++)m[(bi*W+1)*nK+j]+=f.w[j]}}
+  for(let j=0;j<nK;j++){const q=bi*W*nK;m[q+j]=ds(m[q+j],j);m[q+nK+j]=ds(m[q+nK+j],j)}});return m});
+ const dd=(g,j)=>ds(days[good[g]].food.reduce((a,f)=>a+f.w[j],0),j),wi=K.map((_,j)=>{const v=good.map((_,g)=>Ln.has(j)?dd(g,j):Math.min(4,dd(g,j))),o=v.slice().sort((x,y)=>x-y),lo=o[minDay-1],hi=o[ND-minDay];return[v.filter(x=>x>=lo+1).length,v.filter(x=>x<lo+1).length,hi-lo>=1&&1,o[ND>>1]]}),
   use=K.map((_,j)=>j).filter(j=>new Set(good.map((_,g)=>dd(g,j))).size>1)   /* everything that varies stays in the model, so an untestable group can't push its effect onto another */,nU=use.length;
  let s0=seed>>>0;const rnd=()=>{s0=s0+0x6D2B79F5|0;let t=Math.imul(s0^s0>>>15,1|s0);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  const zs=rowsAll.map(r=>r.z).filter(x=>x!=null&&Number.isFinite(x)),zm=zs.length?zs.reduce((a,b)=>a+b,0)/zs.length:0;

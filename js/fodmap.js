@@ -265,3 +265,7 @@ function fodRead(s){const k=fNorm(s);if(FC.has(k))return FC.get(k);const p=fodPa
  const o={...p,v,est,by,g:[...new Set(g)].join(''),load:v.map((x,i)=>x/FLIM[i])};if(FC.size>600)FC.clear();FC.set(k,o);return o}
 const lvl=x=>x<.15?0:x<=1?1:x<3?2:3,LVN=['None','Low','Moderate','High'];
 const doseOf=s=>{const r=fodRead(s);return[...r.load,...['a','c','f','s'].map(c=>r.g.includes(c)?1:0)]};
+/* rough fat, grams per 100 g as eaten, for foods with a meaningful amount. From public food composition tables */
+const FAT={avocado:15,egg:10,chicken:7,beef:13,fish:7,bacon:30,sausage:23,'firm tofu':8,'silken tofu':4,bread:3,'wholemeal bread':3,wrap:7,flour:6,oats:7,muesli:12,crackers:12,biscuit:20,croissant:22,milk:3.5,'evaporated milk':8,yoghurt:3.5,'greek yoghurt':5,custard:4,'ice cream':11,cream:35,'cream cheese':30,ricotta:10,cheese:32,butter:80,'soy milk':3,'coconut milk':18,chocolate:30,'dark chocolate':32,'protein bar':12,'muesli bar':15,hummus:18,falafel:14,cashew:48,pistachio:46,almonds:50,hazelnut:52,peanut:50,walnut:62,pesto:40,'hot chips':14,'corn chips':25,edamame:5,soybeans:5,'soy mince':3,'curry paste':12};
+const OILY=/\b(oil|olive oil|sesame oil|mayo|mayonnaise|aioli)\b/;
+const fatOf=s=>fodRead(s).by.reduce((a,b)=>a+(OILY.test(b.n)?90:FAT[b.o.n]||0)*b.w/100,0);

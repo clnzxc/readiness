@@ -1,5 +1,5 @@
 /* Works offline: fetch the newest version when online, fall back to the saved copy when not. */
-const V='readiness-14',FILES=['./','index.html','manifest.webmanifest','css/style.css','fonts/ibm-plex-sans.woff2','vendor/sql-asm.js','icons/icon-192.png',...['config','kinds','data','confidence','model','ui','age','log','fodmap','gut','gutui','exercises','measure','energy','habits','strength','weather','water','sore','drive','folder','init'].map(x=>'js/'+x+'.js')];
+const V='readiness-15',FILES=['./','index.html','manifest.webmanifest','css/style.css','fonts/ibm-plex-sans.woff2','vendor/sql-asm.js','icons/icon-192.png',...['config','kinds','data','confidence','model','ui','age','log','fodmap','gut','gutui','poo','exercises','measure','energy','habits','strength','weather','water','sore','drive','folder','init'].map(x=>'js/'+x+'.js')];
 addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)));skipWaiting()});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x.startsWith('readiness-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin!==location.origin)return;

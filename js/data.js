@@ -48,7 +48,7 @@ function readDb(db){
  const d={v:5,last:last*1e3,loaded:Date.now(),hrv:{},resp:{},spo:{},temp:{},rhr:{},sleep:{},steps:{},wk:[]};
  /* stress: 5-minute slots for the last 60 days */
  const sm=q('select max(TIMESTAMP) from HUAMI_STRESS_SAMPLE')[0]?.[0]||0;d.str='';if(sm){const e=Math.floor(sm/3e5),b=e-60*288,A=new Uint8Array(e-b+1),N=new Uint8Array(e-b+1),S=new Uint32Array(e-b+1);each('select TIMESTAMP,STRESS from HUAMI_STRESS_SAMPLE where TIMESTAMP>='+b*3e5,r=>{const i=Math.floor(r[0]/3e5)-b;if(i>=0&&i<A.length&&r[1]>0&&r[1]<=100){S[i]+=r[1];N[i]++}});for(let i=0;i<A.length;i++)if(N[i])A[i]=Math.round(S[i]/N[i]);d.s0=b;d.str=pack(A)}
- const bt=q('select LEVEL,TIMESTAMP from BATTERY_LEVEL where BATTERY_INDEX=0 and LEVEL between 0 and 100 and DEVICE_ID=(select DEVICE_ID from HUAMI_EXTENDED_ACTIVITY_SAMPLE order by TIMESTAMP desc limit 1) order by TIMESTAMP desc limit 4000');if(bt.length){let i=0;while(bt[i+1]&&bt[i+1][0]>=bt[i][0]&&bt[0][1]-bt[i+1][1]<6048e2)i++;const h=(bt[0][1]-bt[i][1])/3600,u=bt[i][0]-bt[0][0];d.bat=[bt[0][0],bt[0][1]*1e3,h>=6&&u>=2?u/h*24:0]}   /* % a day since it last charged, up to a week back */
+ const bt=q('select LEVEL,TIMESTAMP from BATTERY_LEVEL where BATTERY_INDEX=0 and LEVEL between 0 and 100 and DEVICE_ID=(select DEVICE_ID from HUAMI_EXTENDED_ACTIVITY_SAMPLE order by TIMESTAMP desc limit 1) order by TIMESTAMP desc limit 4000');if(bt.length)d.bat=[bt[0][0],bt[0][1]*1e3,drain(bt)]
  const from=last-400*86400;d.t0=Math.floor(from/60);const first=q(`select min(TIMESTAMP) from HUAMI_EXTENDED_ACTIVITY_SAMPLE where TIMESTAMP>=${from}`)[0]?.[0]||last;d.t0=Math.floor(first/60);
  const n=last?Math.floor(last/60)-d.t0+1:0,hr=new Uint8Array(n),kd=new Uint8Array(n),mv=new Uint8Array(n),kn=new Uint8Array(n),sl=[];
  each(`select TIMESTAMP,HEART_RATE,RAW_KIND,STEPS,DEEP_SLEEP,REM_SLEEP,RAW_INTENSITY from HUAMI_EXTENDED_ACTIVITY_SAMPLE where TIMESTAMP>=${from} order by 1`,r=>{const[t,h,k,s]=r,i=Math.floor(t/60)-d.t0;if(i<0||i>=n)return;kn[i]=1;mv[i]=s>0?255:clip(r[6]||0,0,254);if(h>30&&h<240)hr[i]=Math.max(hr[i],h);if(k===120){kd[i]=1;sl.push(r)}if(s>0){const y=key(t*1e3);d.steps[y]=(d.steps[y]||0)+s}});
@@ -59,10 +59,13 @@ function readDb(db){
  const mins=fromMinutes(sl).filter(r=>!have.has(key(r.e)));mins.forEach(r=>{const k=key(r.e);if(d.sleep[k]&&!d.sleep[k].est&&!have.has(k))delete d.sleep[k]});mins.forEach(put);
  for(const k in d.sleep)if(d.sleep[k].e-d.sleep[k].s<72e5)delete d.sleep[k];
  /* overnight readings belong to the night whose sleep they fall in */
- const end=key(d.last||Date.now()),nights=t=>{for(const k of[key(t),add(key(t),1)]){const s=d.sleep[k];if(s&&t>=s.s-6e5&&t<=s.e+6e5)return k}const h=new Date(t).getHours(),k=nightKey(t);return(h<10||h>=22)&&!d.sleep[k]&&k<=end&&start(k)+36e6<=d.last?k:null};
+ const end=key(d.last||Date.now()),
+  /* the date, hour and night are the same for any reading in one 15-minute slot, so they're worked out once per slot */
+  slots=new Map,slot=t=>{const i=Math.floor(t/9e5);let o=slots.get(i);if(!o){const a=key(t);slots.set(i,o=[a,add(a,1),new Date(t).getHours(),nightKey(t)])}return o},
+  nights=t=>{const S=slot(t);for(let i=0;i<2;i++){const s=d.sleep[S[i]];if(s&&t>=s.s-6e5&&t<=s.e+6e5)return S[i]}const h=S[2],k=S[3];return(h<10||h>=22)&&!d.sleep[k]&&k<=end&&start(k)+36e6<=d.last?k:null};
  const nightly=(tb,col,cond,need)=>{const g={};each(`select TIMESTAMP,${col} from ${tb} where ${cond}`,([t,v])=>{const k=nights(t);if(k)(g[k]??=[]).push(v)});const e=Object.entries(g);for(const m of need){const f=e.filter(x=>x[1].length>=m);if(f.length)return Object.fromEntries(f.map(([k,a])=>[k,avg(a)]))}return{}};
  /* HRV: plain average of the readings taken while actually asleep, awake spells left out */
- d.hvn={};{const g={};each('select TIMESTAMP,VALUE from GENERIC_HRV_VALUE_SAMPLE where VALUE>0 and VALUE<250 order by 1',([t,v])=>{for(const k of[key(t),add(key(t),1)]){const s=d.sleep[k];if(s&&t>=s.s&&t<=s.e){const m=(t-s.s)/6e4;if(!s.st.some(([a,b,y])=>y==='awake'&&m>=a&&m<b))(g[k]??=[]).push([m,v]);break}}});
+ d.hvn={};{const g={};each('select TIMESTAMP,VALUE from GENERIC_HRV_VALUE_SAMPLE where VALUE>0 and VALUE<250 order by 1',([t,v])=>{const S=slot(t);for(let i=0;i<2;i++){const k=S[i],s=d.sleep[k];if(s&&t>=s.s&&t<=s.e){const m=(t-s.s)/6e4;if(!s.st.some(([a,b,y])=>y==='awake'&&m>=a&&m<b))(g[k]??=[]).push([m,v]);break}}});
   const ks=Object.keys(g).sort();ks.forEach((k,i)=>{const a=g[k];if(a.length<6)return;const v=a.map(x=>x[1]);d.hrv[k]=avg(v);const o={n:v.length,lo:Math.min(...v),hi:Math.max(...v)};if(i>=ks.length-60){const b={};a.forEach(([m,x])=>(b[Math.floor(m/15)]??=[]).push(x));o.p=Object.entries(b).map(([i,x])=>[i*15,Math.round(avg(x))])}d.hvn[k]=o})}
  d.resp=nightly('HUAMI_SLEEP_RESPIRATORY_RATE_SAMPLE','RATE','RATE>0',[1]);d.spo=nightly('HUAMI_SPO2_SAMPLE','SPO2','SPO2>50',[1]);d.temp=nightly('GENERIC_TEMPERATURE_SAMPLE','TEMPERATURE','TEMPERATURE between 25 and 40',[60,10]);
  q('select TIMESTAMP,HEART_RATE from HUAMI_HEART_RATE_RESTING_SAMPLE where HEART_RATE between 25 and 130 order by 1').forEach(([t,v])=>{const k=key(t);if(k<=end)d.rhr[k]=v});
@@ -77,3 +80,25 @@ async function unzip(buf){const u=new Uint8Array(buf);if(u[0]!==0x50||u[1]!==0x4
  let p=v.getUint32(e+16,true),best=null;for(let i=v.getUint16(e+10,true);i--;){const nl=v.getUint16(p+28,true),nm=new TextDecoder().decode(u.subarray(p+46,p+46+nl)),f={nm,m:v.getUint16(p+10,true),c:v.getUint32(p+20,true),o:v.getUint32(p+42,true)};if(/(^|\/)Gadgetbridge(\.db)?$|\.db$/i.test(nm)&&(!best||f.c>best.c))best=f;p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
  if(!best)throw Error('No Gadgetbridge database inside that zip.');const s=best.o+30+v.getUint16(best.o+26,true)+v.getUint16(best.o+28,true),raw=u.subarray(s,s+best.c);
  return best.m===0?raw:new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+/* the band's usual battery use, % a day. Every stretch between charges in the last two weeks counts, recent days most,
+   so charging it doesn't wipe the estimate. R is newest first: [level, seconds] */
+function drain(R){const A=R.filter(r=>R[0][1]-r[1]<12096e2).reverse(),n=A.length;let u=0,h=0,rh=0,ru=0;for(let i=1;i<n;){
+  /* a climb of 3 or more is a charge, a smaller one is the reading wobbling */
+  let j=i;while(j<n&&A[j][0]>=A[j-1][0]&&A[j][1]-A[j-1][1]<216e2)j++;if(j>i&&A[j-1][0]-A[i-1][0]>=3){i=j;continue}
+  const a=A[i-1],b=A[i],dt=(b[1]-a[1])/3600,w=Math.exp(-(A[n-1][1]-b[1])/432e3);if(b[0]-a[0]<3&&dt<72){u+=w*(a[0]-b[0]);h+=w*dt;ru+=a[0]-b[0];rh+=dt}i++}
+ return rh>=6&&ru>=2&&u>0?u/h*24:0}
+/* A new export can start later than the history already here, for example after changing phones or clearing Gadgetbridge.
+   Then the older days are kept and the new ones added. From the first full day of the new file onwards, the new file always wins */
+function joinBand(o,n){if(!o||!n||o.v!==n.v||!o.last||!n.last||n.last<o.last||typeof o.hr!=='string'||typeof n.hr!=='string')return n;
+ const days=x=>[...Object.keys(x.sleep||{}),...Object.keys(x.steps||{})].sort()[0],a=days(o),b=days(n);if(!a||!b||a>=b)return n;
+ const r={...n},cut=add(b,1);
+ /* nights before the switch keep their first reading: it was worked out with weeks of history, and a new file has only a few nights to go on */
+ r.nt0=n.t0;r.sw=o.nt0!=null&&Math.abs(n.t0-o.nt0)<2880?o.sw:o.last;const early=add(b,14),keepOld=d=>d<early&&o.sleep?.[d]&&!o.sleep[d].none&&o.sleep[d].e<=r.sw-36e5;for(const k of['hrv','hvn','resp','spo','temp','rhr','sleep','steps']){const old={};for(const[d,v]of Object.entries(o[k]||{}))if(d<cut&&n[k]?.[d]===undefined)old[d]=v;r[k]={...old,...n[k]};if(k!=='steps'&&k!=='rhr')for(const d in o[k])if(keepOld(d))r[k][d]=o[k][d]}
+ /* a night or a day's steps cut in half by the switch: keep the fuller one */
+ for(const k of Object.keys(o.steps||{}))if(k<=cut&&n.steps?.[k])r.steps[k]=Math.max(o.steps[k],n.steps[k]);
+ const m0=n.wk?.length?Math.min(...n.wk.map(w=>w.s)):Infinity,have=new Set((n.wk||[]).map(w=>w.s));r.wk=[...(o.wk||[]).filter(w=>!have.has(w.s)&&(w.e<=m0||w.e<=n.t0*6e4)),...(n.wk||[])].sort((x,y)=>x.s-y.s);
+ /* minute heart rate: old minutes, a gap if there is one, then the new minutes. 400 days at most */
+ const gap=n.t0-o.t0,E='.';if(gap>0){let h=o.hr.slice(0,gap);if(h.length<gap)h+=E.repeat(gap-h.length);h+=n.hr;/* fill minutes the new file doesn't have from the old one */
+  if(o.hr.length>gap){const t=o.hr.slice(gap),u=[...h.slice(gap,gap+t.length)];for(let i=0;i<u.length;i++)if(u[i]===E&&t[i])u[i]=t[i];h=h.slice(0,gap)+u.join('')+h.slice(gap+t.length)}
+  const over=Math.max(0,h.length-400*1440);r.hr=h.slice(over);r.t0=o.t0+over}
+ if(!n.bat&&o.bat)r.bat=o.bat;if(!n.user?.by&&o.user?.by)r.user=o.user;r.kept=a;return r}
