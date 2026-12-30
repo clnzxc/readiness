@@ -12,6 +12,10 @@ Every screen follows these. They draw on the design guides in [Figma's resource 
 | **Proximity** | Things used together sit together. Delete and remove stay away from Save. |
 | **Alignment** | One column of cards on one left edge. Tiles sit on a three-column grid with equal gaps. |
 
+## Week strip
+
+Seven days across, no sideways scrolling. One dot per activity: grey for done, green for coming up from history, blue for advised. The key, the day's list and the screen reader label always give the word too. Sources for a session stay behind "Where it's from".
+
 ## Forms and feedback
 
 - Inputs start empty. **Never show an old value as if it were today's.** The last reading sits above the box with its date.

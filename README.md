@@ -29,7 +29,7 @@ Opening the app (once each time, at least 15 minutes apart) or tapping **Load la
 
 | Data | In the browser | In your Drive, if sync is on |
 |---|---|---|
-| Food, symptoms, drinks, habits, strength sets, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` for this year, one `readiness-log-YYYY.json` for each past year |
+| Food, symptoms, poo, flare flags, drinks, habits, strength sets, sprints, soreness, blood pressure, weight and notes | Yes | `Readiness/readiness-log.json` for this year, one `readiness-log-YYYY.json` for each past year |
 | Settings, activity names, joins and splits | Yes | `Readiness/readiness-log.json` |
 | Your recipes | Yes | `Readiness/readiness-log.json` |
 | Your private food file | Yes | No |
@@ -48,14 +48,26 @@ Choose a town on **Today** to get heat, water and sun reminders. The app sends t
 
 ## Food, FODMAPs and your stomach
 
-Each food you log is split into ingredients with typical grams for one serve, and you can edit any recipe. The app adds up six FODMAPs across everything eaten in a sitting and compares them with published low-FODMAP limits. After 21 days with food and a stomach check-in, it looks for links between those amounts and each symptom, using shuffled days to judge what chance alone would produce.
+Each food you log is split into ingredients with typical grams for one serve, and you can edit any recipe. The app adds up six FODMAPs across everything eaten in a sitting and compares them with published low-FODMAP limits. After 21 days with food and a stomach check-in, it looks for links between those amounts and each symptom, using shuffled days to judge what chance alone would produce. A FODMAP is only named once it beats that test. Until then it says **Not enough data yet** or **Not proven yet**, and neither means a food is safe.
+
+You can flag a day as **Match day nerves**, **Ill** or **Travel**. Flagged days stay in the diary and are left out of the food and poo tests. Flag the event, not the bad stomach, or the results will be skewed.
 
 - The ingredient table is this project's own estimate from published papers and public food lists. It holds no data from the Monash University FODMAP Diet app and isn't linked to Monash University.
 - You can load a private food file (`strap-foods` JSON) to use your own figures. It stays in that browser and isn't synced.
-- The weekly plan arranges sessions by muscle group around training nights, games and how you've recovered before. It never blocks anything. Studies back the direction; the mix and spacing scores are this app's own.
-- Lifting counts towards load as effort (1 to 10) × minutes, less any heart rate points from the same session. Hard leg sessions hold back sprint advice for 48 to 72 hours. The scaling and cut-offs are this app's own.
+- Rehab exercises (light band and control work) are logged and shown on the week strip, but don't add to load unless you rate the session. They never count as a hard session in the plan. Neither do leg exercises with no weight added, apart from jumps.
 - The poo log records shape (seven-point scale), stickiness and warning signs. It runs the same kind of test against FODMAPs, fat, alcohol, caffeine, spicy food and magnesium. Stickiness has barely been studied, so treat it as your own pattern.
 - A result is a pattern, not a diagnosis. In tests on made-up diaries, common FODMAPs such as fructans were usually missed.
+
+## Your week
+
+**Your week** on Today is the only place the app gives training advice, and the line at the top of Today is taken from it.
+
+- Two rows show the last 7 days and the next 7. Each dot is an activity: grey is done, green is coming up from your own history (games, training nights and things you did on that weekday in at least 3 of the last 4 weeks), and blue is advised. Tap a day to see what the dots are, then tap a session for its plan.
+- Session doses come from the owner's reading list or from papers cited more than 100 times. Sources stay behind **Where it's from**. When the studies give no number, the app says so.
+- It places sessions on the 7 days so that as few published spacing rules as possible are broken: about 48 hours after a game or hard session, none in the 48 hours before a game, sprint days 48 hours apart, and heavy legs and intervals on different days. A session with no clear spot is listed, not hidden. It never blocks training.
+- Which sessions go in each part of the season, and choosing between equally good weeks, are this app's own.
+- Readiness, energy, load and sleep scores are facts and estimates. They don't change the plan. If two or more body signals are off, Today says so above it.
+- Lifting counts towards load as effort (1 to 10) × minutes (Foster 2001), less any heart rate points from the same session. Halving it to match heart rate points is this app's own.
 
 ## Limits
 
@@ -74,14 +86,14 @@ Plain HTML, CSS and JavaScript with no build step.
 |---|---|
 | `js/data.js` | Reads the export |
 | `js/confidence.js` | Checks how believable each night's sleep stages are |
-| `js/model.js` | Works out the scores |
+| `js/model.js` | Works out the scores. No advice |
 | `js/ui.js` | Pages and charts |
 | `js/log.js` | Food and symptom log, backup file |
 | `js/measure.js` | Blood pressure, weight and notes |
 | `js/energy.js` | Energy, stress and recovery |
 | `js/habits.js` | Habits and what affects you |
 | `js/strength.js` | Strength logging and progress |
-| `js/exercises.js` | Exercise list |
+| `js/exercises.js` | Exercise list: weights, bodyweight, bands, other gear and rehab |
 | `js/age.js` | Body age dial and trend |
 | `js/weather.js` | Local weather reminders |
 | `js/sore.js` | Evening soreness check-in |
@@ -89,10 +101,18 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/drive.js` | Google Drive sync |
 | `js/folder.js` | One-tap loading from a remembered folder |
 | `js/kinds.js` | Activity names, from Gadgetbridge |
+| `js/coach.js` | Your week: plan, week strip, session sheets, sources and rules |
+| `js/cycle.js` | Season week, this week against the last four, sprint log |
+| `js/lift.js` | Adds lifting effort to load |
+| `js/fodmap.js` | Ingredients and FODMAP amounts |
+| `js/gut.js` | The statistics behind food patterns |
+| `js/gutui.js` | FODMAP and food pattern screens, Gut and health card, flare flags |
+| `js/poo.js` | Poo log |
+| `js/init.js` | Starts the app |
 | `js/config.js` | Your Google client ID |
 
 To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.
 
 ## Licence
 
-[AGPL-3.0](LICENSE), because the activity list comes from Gadgetbridge, which uses the same licence. The exercise list is mostly from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain). Also includes [sql.js](vendor/sql.js-LICENSE) (MIT) and [IBM Plex Sans](fonts/IBM-Plex-Sans-LICENSE) (OFL 1.1). Not affiliated with Gadgetbridge, Zepp or Google.
+[AGPL-3.0](LICENSE), because the activity list comes from Gadgetbridge, which uses the same licence. The weights list is mostly from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain). Also includes [sql.js](vendor/sql.js-LICENSE) (MIT) and [IBM Plex Sans](fonts/IBM-Plex-Sans-LICENSE) (OFL 1.1). Not affiliated with Gadgetbridge, Zepp or Google.

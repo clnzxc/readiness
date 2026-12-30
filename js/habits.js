@@ -3,7 +3,7 @@
 const HB={Creatine:{b:1,t:'Raises muscle creatine stores and improves high-intensity performance and training gains. It isn’t expected to change HRV or sleep, so judge it on your strength.',r:['krei']},
  Magnesium:{b:1,t:'May ease anxiety in people prone to it, but the review rated the evidence as poor. Better trials are needed.',r:['boyle']},
  Alcohol:{t:'You fall asleep faster, but the second half of the night is more broken. Moderate and high doses usually cut REM sleep.',r:['ebra']},
- 'Late caffeine':{t:'Caffeine too close to bed cuts total sleep. For coffee, allow about 9 hours.',r:['caf']},
+ 'Late caffeine':{t:'Caffeine too close to bed cuts total sleep.',r:['caf']},
  'Late meal':{r:[]},'Slow breathing':{t:'Slow breathing raises HRV during and shortly after a session.',r:['lab']}};
 const habs=()=>[...new Set([...Object.keys(HB),...(P.hab||[]),...LOG.filter(e=>e.k==='hab'&&e.h!=='-').map(e=>e.h)])];
 const habDay=k=>dayLog(k).filter(e=>e.k==='hab');

@@ -92,8 +92,8 @@ const health=k=>memo('f'+k,()=>{const f=[],hv=hrvInfo(k),h=rel(D.rhr,k,1.5),t=re
  if(hiR.length>=5&&avg(hiR)>=100)notes.push('Your resting heart rate has averaged 100 bpm or more this week. See a GP.');
  const known=L.filter(x=>x.d!=null).length;return{f,L,notes,known}});
 
-/* five colours: 0 red, 1 orange, 2 amber, 3 yellow, 4 green */
-const GR={energy:[[25,45,65,80],['Empty','Low','Okay','Good','Full']],ready:[[30,45,57,67],['Rest','Easy','Steady','Steady','Ready']],sleep:[[25,40,55,70],['Poor','Low','Average','Good','Very good']],hrv:[[30,45,57,67],['Very low','Low','A bit low','Near normal','Normal or better']],gut:[[30,50,68,85],['Severe symptoms','Strong symptoms','Moderate symptoms','Mild symptoms','Comfortable']],load:[[50,80,130,150],['Very light','Light','On track','High','Spike'],[2,3,4,1,0]]};
+/* five colours: 0 red, 1 orange, 2 amber, 3 yellow, 4 green. The words describe a number. They never say what to do: that's js/coach.js */
+const GR={energy:[[25,45,65,80],['Empty','Low','Okay','Good','Full']],ready:[[30,45,57,67],['Very low','Low','A bit low','Near usual','Usual']],sleep:[[25,40,55,70],['Poor','Low','Average','Good','Very good']],hrv:[[30,45,57,67],['Very low','Low','A bit low','Near normal','Normal or better']],gut:[[30,50,68,85],['Severe symptoms','Strong symptoms','Moderate symptoms','Mild symptoms','Comfortable']],load:[[50,80,130,150],['Far below','Below usual','Usual','Above usual','Far above'],[2,3,4,1,0]]};
 const grade=(t,v)=>{const g=GR[t],i=g[0].filter(x=>v>=x).length;return{i,c:g[2]?g[2][i]:i,w:g[1][i]}};
 
 /* load: this week against your usual week (last 28 days) */
@@ -101,20 +101,6 @@ const wkLoad=(e,add0=0)=>{const g=n=>{const a=[];for(let i=0;i<n;i++){const v=(l
 const loadInfo=k=>memo('L'+k,()=>{const y=wkLoad(add(k,-1)),t=load(k)!=null?wkLoad(k):{},b=(t.r||0)>(y.r||0)?t:y;if(b.r==null)return{need:Math.max(1,14-Math.max(y.n||0,t.n||0))};
  let hard=null;for(let i=0;i<90;i++){const e=add(k,-i),z=zmin(series(start(e),start(e,1)),zones().b);if(z[4]+z[5]>=8){hard=i;break}}
  return{p:Math.round(b.r*100),ry:y.r,A:b.A,U:b.U,n:b.n,hard}});
-/* can I go hard? */
-const jump=k=>{const l=loadInfo(k),r=ready(k),sick=health(k).f.length>=2;if(l.need)return null;const h=l.hard==null?99:l.hard,x=(c,t,g)=>({c,t,g});
- if(sick)return x(0,'Rest today','Body signals are off. Wait until they settle.');
- if(l.p>150)return x(0,'Ease off','This week is far above your usual.');
- const lg=legHold(k);if(lg&&!((nextMove(k)?.c??9)<2)&&!(r.v!=null&&r.lv===0))return x(lg.soft?3:2,lg.t,lg.d);
- if(h>=28)return x(2,'Rebuild first','Four weeks or more without a hard day. Start at about half your usual.');
- if(h>=14)return x(3,'Ease back in',`${h} days since a hard day. Do half a session, then two easy days.`);
- if(r.v!=null&&r.lv===0)return x(1,'Take it easy','Readiness is low, so keep it light.');
- const nm=nextMove(k);if(nm&&nm.c<3)return x(nm.c,nm.t,nm.d);   // hours since the last hard session, and energy left
- if(l.p>130)return x(2,'Hold steady','Load is high. Swap intensity for easy work.');
- if(r.v!=null&&r.lv===1)return x(3,'Moderate only','Load is fine, but readiness isn’t there yet.');
- const sg=seasonCap(k);if(sg)return x(sg.c,sg.t,sg.d);
- return x(4,'Go hard',l.p<80?'You’ve been light lately, so there’s room.':'Load and readiness both support it.')};
-
 const ready=k=>memo('r'+k,()=>{const hv=hrvInfo(k),h=rel(D.rhr,k,1.5),sl=sleepScore(k),parts=[],y=add(k,-1);
  if(hv?.score!=null)parts.push({n:'HRV',v:hv.rs,ms:Math.round(hv.now),w:.4,k:'--hrv',d:`${Math.round(hv.wkms)} this week, ${Math.round(Math.exp(hv.m))} usually.`});
  if(h?.m!=null)parts.push({n:'Resting heart rate',v:Math.round(clip(72-22*blend(h),0,100)),w:.2,k:'--bad',d:`${Math.round(h.now)} bpm against a usual ${Math.round(h.m)}.`});
@@ -123,13 +109,11 @@ const ready=k=>memo('r'+k,()=>{const hv=hrvInfo(k),h=rel(D.rhr,k,1.5),sl=sleepSc
  let lz=null;if(L!=null&&b.length>=7){lz=(L-avg(b))/Math.max(sd(b),25);parts.push({n:'Yesterday’s load',v:Math.round(clip(80-16*Math.max(lz,-1),0,100)),w:.15,k:'--load',d:`${Math.round(L)} points against a usual ${Math.round(avg(b))}.`})}
  const core=parts.some(p=>p.n==='HRV')||parts.length>=3;if(!core)return{need:Math.max(0,5-(hv?.n||0)),nights:hv?.n||0,parts};
  let v=parts.reduce((a,p)=>a+p.v*p.w,0)/parts.reduce((a,p)=>a+p.w,0);const caps=[],cap=(m,t)=>{if(v>m){v=m;caps.push(t)}},H=health(k);
- if(hv?.z7!=null&&hv.z7<-.5)cap(66,'Your 7-night HRV is below your normal band, so hard training is off the table.');
+ if(hv?.z7!=null&&hv.z7<-.5)cap(66,'Your 7-night HRV is below your normal band.');
  if(sl&&sl.t<300)cap(60,'You slept under 5 hours.');
  if(H.f.length>=3)cap(35,'Three or more body signals are out of range.');else if(H.f.length===2)cap(55,'Two body signals are out of range.');
  if(loadInfo(k).ry>1.5)cap(66,'Your weekly load has spiked above 150% of usual.');
- v=Math.round(v);let lv=v>=67?2:v>=45?1:0,adj=null;const c=P.feel?.[k];if(c==='bad'&&lv){lv--;adj='Dropped one level because you said you feel rough.'}
- return{v,lv,parts,caps,adj,lz,early:hv?.z7==null}});
-const VERD=[['easy','Take it easy'],['steady','Keep it steady'],['hard','Go hard']];
+ v=Math.round(v);return{v,parts,caps,lz,early:hv?.z7==null}});
 
 /* skimmable insights: v = headline, l = label, g = tagline, d = detail on tap */
 function chips(k){const r=ready(k),hv=hrvInfo(k),h=rel(D.rhr,k,1.5),s=sleepScore(k),o=[];
@@ -137,24 +121,9 @@ function chips(k){const r=ready(k),hv=hrvInfo(k),h=rel(D.rhr,k,1.5),s=sleepScore
  if(hv?.m!=null){const x=hv.z7??hv.z1;o.push([(hv.z7==null?'HRV ':'7-night HRV ')+(x<-.5?'low':x>.5?'high':'normal'),x<-.5?-1:1])}
  if(h?.m!=null){const d=Math.round(h.now-h.m);o.push([Math.abs(d)<2?'Resting HR normal':`Resting HR ${d>0?'+':'−'}${Math.abs(d)}`,d>=5?-1:d>=2?0:1])}
  if(r.lz!=null)o.push([r.lz>1?'Big day yesterday':r.lz<-.6?'Light day yesterday':'Usual load yesterday',r.lz>1?0:1]);return o}
-const tagline=k=>{const r=ready(k),H=health(k);return H.f.length>=2?'Several signs are off. Rest comes first.':['Your body needs a lighter day.','Train, but keep it comfortable.','Your body can handle a hard session.'][r.lv]};
-function plan(k){const j=jump(k),r0=ready(k),r={...r0,lv:Math.min(r0.lv,j?(j.c===4?2:j.c>=2?1:0):2)},ease=j&&j.c>=2&&j.c<4&&r0.lv===2&&(loadInfo(k).hard??99)>=14,z=zones(),h=habit(k,7)||habit(k),g=target(k),s=sleepScore(k),H=health(k),A=[],T=[],sick=H.f.length>=2,hv=hrvInfo(k),p=(l,v,t,g,d,r)=>l.push({v,l:t,g,d,r});
- if(sick)p(A,'Rest','Training','Gentle walking only','Stop if you feel worse. Heart rate, temperature and breathing tend to shift before you feel ill.',['ill']);
- else if(ease)p(A,'Half session','Ease back into intensity','For example, 2 × 4 minutes hard',`It’s been a while since a hard day. Fitness starts to drop within 2–4 weeks off, so build back over a few sessions instead of repeating your old best.`,['det2','det']);
- else if(r.lv===2)p(A,`${Math.round(z.max*.85)}–${Math.round(z.max*.95)} bpm`,'Hard intervals','4 × 4 minutes','Take 3 easy minutes between each. Swap in your own key session if you have one planned. Studies that time hard days by HRV do them when it’s in the normal band, as yours is.',['guide','meta']);
- else if(r.lv===1)p(A,`${z.b[1]}–${z.b[2]-1} bpm`,'Zone 2 training','45–60 minutes, easy talking pace','Keeps you moving while recovery or load catches up. HRV-guided plans swap hard sessions for easy ones on days like this.',['guide']);
- else p(A,`Under ${z.b[1]} bpm`,'Easy movement','20–40 minutes','A walk, easy spin or mobility work. Leave intervals and heavy lifting for another day.',['guide']);
- if(s&&s.t<prof().need*60-60)p(A,'20–30 min','Nap before 3 pm','Covers last night’s short sleep','Keeping it short and early protects tonight’s sleep.',[]);
- if((hv?.z1<-.5||r.lv<2)&&A.length<4)p(A,'10 min','Slow breathing','6 breaths a minute','It raises HRV in the short term and helps you wind down.',['breath']);
- if(h&&g){const bed=clip(g.bed,h.bed-45,h.bed+30),b5=Math.round(bed/5)*5,df=Math.round(h.bed-b5);
-  p(T,ck(b5),'In bed by',Math.abs(df)<8?'Your usual time':`${hm(Math.abs(df))} ${df>0?'earlier':'later'} than usual`,`You need ${hm(g.len)} and usually wake at ${ck(g.wake)}, which makes ${ck(g.bed)} the ideal bedtime.${b5>g.bed+8?' This is a first step towards it, because big jumps rarely stick.':''}`,['wind','capp']);
-  const cf=Math.round((b5-530)/15)*15,ex=Math.round((b5-240)/15)*15;
-  p(T,ck(cf),'Last coffee','9 hours before bed','Pooled results from 24 studies: coffee closer to bed than about 9 hours cuts into total sleep.',['caf']);
-  if(r.lv>0&&!sick)p(T,ck(ex),'Finish hard exercise','4 hours before bed','Across 4 million nights, hard sessions ending later were linked with less sleep, lower HRV and a higher overnight heart rate.',['late']);
-  if(sd(h.mids)>45)p(T,ck(g.wake),'Get up at',`Your timing swings by ${Math.round(sd(h.mids))} min`,'A fixed wake time is the easiest way to become regular. Regular sleepers had a 20–48% lower risk of dying in UK Biobank.',['wind'])}
- p(T,'None','Alcohol tonight','Protects tomorrow’s HRV','Alcohol breaks up the second half of the night.',['alc']);
- if(H.L.some(x=>x.n==='Skin temperature'&&x.bad))p(T,'Cooler','Bedroom','Your skin ran warm','Try lighter bedding or a fan.',[]);
- return{A,T}}
+/* sleep: one published guideline, one athlete study, and arithmetic from your own nights */
+const sleepGuide=k=>{const g=target(k),o=[{l:'Sleep 7 hours or more',v:'7h +',g:'Every night, for adults',d:'Two sleep societies agreed on this for healthy adults.',r:['wats']},{l:'Longer nights for athletes',v:'10h',g:'Time in bed, in one study',d:'College basketball players who aimed for 10 hours in bed sprinted faster. It had no comparison group.',r:['mah']}];
+ if(g)o.unshift({l:'In bed by',v:ck(g.bed),g:`For ${hm(g.len)} asleep and your usual ${ck(g.wake)} start`,d:'This is a sum from your sleep target and your own nights, not a study. Change the target in Your details.',r:[]});return o};
 
 /* body age: published risk figures turned into years (risk roughly doubles every 8 years) */
 const YR=x=>Math.log(x)/.0866;
@@ -171,7 +140,7 @@ const bodyAge=k=>memo('g'+k,()=>{const p=prof(),a=age(k);if(!a||!p.sex||!p.h||!p
  const bv=D.wk.filter(w=>w.x.vo2>=15&&w.x.vo2<=90&&w.s<start(k,1)&&w.s>start(k,-60)).map(w=>w.x.vo2);if(bv.length){vo=med(bv.slice(-5));src='from your band’s recent workouts';see=4.6}
  if(P.vo2>=15&&P.vo2t&&start(k,1)>P.vo2t-30*DAY&&start(k)-P.vo2t<365*DAY){vo=P.vo2;src='from your lab test';see=2.2}
  const ref=norm('vo2',a,p.sex),hr=norm('hrv',a,p.sex),out=[],ad=(n,y,d,t)=>out.push({n,y,d,t});
- ad('Fitness (VO₂max)',-clip((vo-ref)/3.5,-4,4)*YR(1/.86),`${vo.toFixed(0)} ml/kg/min, ${src}. Average for your age: ${ref.toFixed(0)}.`,'Two or three zone 2 sessions a week plus one interval session is the biggest lever you have.');
+ ad('Fitness (VO₂max)',-clip((vo-ref)/3.5,-4,4)*YR(1/.86),`${vo.toFixed(0)} ml/kg/min, ${src}. Average for your age: ${ref.toFixed(0)}.`,'This is the part training changes. Your week on Today has the plan.');
  ad('HRV',-clip(Math.log(hrv/hr)/.45*1.5,-3,3),`${hrv.toFixed(0)} ms over 28 nights. Typical overnight figure for your age: ${hr.toFixed(0)} ms.`,'Regular sleep, less alcohol and steady easy training tend to lift HRV over months.');
  ad('Resting heart rate',clip((rhr-65)/10*YR(1.09)/2,-1.5,1.5),`${rhr.toFixed(0)} bpm. Counted at half weight because fitness already includes it.`,'More easy aerobic time brings this down.');
  const rc=[];for(let i=0;i<42;i++)acts(add(k,-i)).forEach(w=>w.rec&&rc.push(w.rec));if(rc.length>=2){const m=med(rc);ad('Recovery after hard efforts',-clip((m-25)/10*YR(1.09),-2,2),`Heart rate falls about ${Math.round(m)} bpm in a minute (${rc.length} sessions). Estimated from one reading a minute.`,'Interval training improves how fast your heart rate settles.')}
