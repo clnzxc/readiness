@@ -56,7 +56,7 @@ You can flag a day as **Match day nerves**, **Ill** or **Travel**. Flagged days 
 - You can load a private food file (`strap-foods` JSON) to use your own figures. It stays in that browser and isn't synced.
 - Rehab exercises (light band and control work) are logged and shown on the week strip, but don't add to load unless you rate the session. They never count as a hard session in the plan. Neither do leg exercises with no weight added, apart from jumps.
 - The poo log records shape (seven-point scale), stickiness and warning signs. It runs the same kind of test against FODMAPs, fat, alcohol, caffeine, spicy food and magnesium. Stickiness has barely been studied, so treat it as your own pattern.
-- A result is a pattern, not a diagnosis. In tests on made-up diaries, common FODMAPs such as fructans were usually missed.
+- A result is a pattern, not a diagnosis. In tests on made-up diaries, FODMAPs that act slowly were often missed.
 
 ## Your week
 
@@ -69,11 +69,17 @@ You can flag a day as **Match day nerves**, **Ill** or **Travel**. Flagged days 
 - Readiness, energy, load and sleep scores are facts and estimates. They don't change the plan. If two or more body signals are off, Today says so above it.
 - Lifting counts towards load as effort (1 to 10) × minutes (Foster 2001), less any heart rate points from the same session. Halving it to match heart rate points is this app's own.
 
+## How every number is worked out
+
+[METHODS.md](METHODS.md) lists the formula and source behind each metric, what is this app's own choice, and the known gaps. It's checked against the code for every release with `node tools/methods.mjs`.
+
 ## Limits
 
 - Tested with made-up Amazfit/Zepp OS databases. Other Gadgetbridge devices store data differently and may not work.
+- Readiness multiplies four parts: HRV with resting heart rate, sleep, load and stress. Its weights and cut-offs haven't been tested in a study.
 - Scores are estimates based on published studies and your own history. The weights and cut-offs are this app's own choices.
 - Water amounts are rough estimates for healthy adults, built from published equations. They haven't been tested against weighed sweat loss. Don't follow them if you've been told to limit fluids.
+- The sleep score has two parts. Last night uses time asleep and time awake. The 7-night score adds sleep debt and regularity. The 7-hour mark comes from the adult sleep guideline, and the points, cut-offs and weights are this app's own choice. Sleep stages don't change it.
 - Sleep stages come from the band. The confidence score checks them against heart rate and movement and hasn't been tested against a sleep lab.
 - "What affects you" shows links in your own log, not proof of cause.
 - This isn't a medical device and doesn't diagnose anything.
@@ -110,6 +116,7 @@ Plain HTML, CSS and JavaScript with no build step.
 | `js/poo.js` | Poo log |
 | `js/init.js` | Starts the app |
 | `js/config.js` | Your Google client ID |
+| `tools/methods.mjs` | Checks and refreshes METHODS.md. Not part of the app |
 
 To run it locally: `python3 -m http.server`, then open `http://localhost:8000`.
 

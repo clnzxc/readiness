@@ -14,10 +14,10 @@ function pb(b){const o={};let i=0;const dv=new DataView(b.buffer,b.byteOffset,b.
  while(i<b.length){const t=vi(),f=Math.floor(t/8),w=t%8;let v;if(w===0)v=vi();else if(w===2){const n=vi();v=b.subarray(i,i+n);i+=n}else if(w===5){v=dv.getFloat32(i,true);i+=4}else if(w===1){v=dv.getFloat64(i,true);i+=8}else break;(o[f]??=[]).push(v)}return o}
 const packed=l=>{const r=[];(l||[]).forEach(v=>{if(typeof v==='number')return r.push(v);let i=0;while(i<v.length){let n=0,m=1,x;do{x=v[i++];n+=(x&127)*m;m*=128}while(x>127&&i<v.length);r.push(n)}});return r};
 function summary(raw,json){const s={};
- try{if(json){const j=JSON.parse(json),g=k=>{const v=j[k]?.value;return typeof v==='number'?v:undefined};Object.assign(s,{avg:g('averageHR'),max:g('maxHR'),dist:g('distanceMeters'),kcal:g('caloriesBurnt'),te:g('aerobicTrainingEffect'),load:g('currentWorkoutLoad'),vo2:g('maximumOxygenUptake')})}}catch(e){}
+ try{if(json){const j=JSON.parse(json),g=k=>{const v=j[k]?.value;return typeof v==='number'?v:undefined};Object.assign(s,{avg:g('averageHR'),max:g('maxHR'),dist:g('distanceMeters'),kcal:g('caloriesBurnt'),te:g('aerobicTrainingEffect'),an:g('anaerobicTrainingEffect'),load:g('currentWorkoutLoad'),vo2:g('maximumOxygenUptake')})}}catch(e){}
  try{if(raw&&raw.length>4&&(raw[0]|raw[1]<<8)===0x8000){const m=pb(raw.subarray(2)),sub=f=>m[f]?pb(m[f][0]):{};
   const h=sub(19),t=sub(21),z=sub(22),q=(o,f)=>o[f]?.[0];
-  const n={avg:q(h,1),max:q(h,2),dist:q(sub(4),1),kcal:q(sub(16),1),te:q(t,4),load:q(t,6),vo2:q(t,7)};for(const k in n)if(n[k]!=null)s[k]=n[k];
+  const n={avg:q(h,1),max:q(h,2),dist:q(sub(4),1),kcal:q(sub(16),1),te:q(t,4),an:q(t,5),load:q(t,6),vo2:q(t,7)};for(const k in n)if(n[k]!=null)s[k]=n[k];
   const zm=packed(z[2]),zt=packed(z[3]);if(zt.length===6){s.zt=zt;s.zm=zm}}}catch(e){}
  return s}
 

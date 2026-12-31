@@ -22,15 +22,21 @@ const ZN=['Below zones','Recovery','Easy','Moderate','Hard','Maximum'];
    steady work didn't change anaerobic capacity. The 0-5 cut-offs are this app's own. No journal publishes a table for them. */
 const effect=w=>{const z=zones(),R=z.max-z.rest,h=w.h.map(x=>x?(x-z.rest)/R:null),ok=h.filter(x=>x!=null).length;if(R<=0||ok<8||ok<h.length*.6)return null;
  const s=prof().sex,k=s==='f'?[.86,1.67]:s==='m'?[.64,1.92]:[.75,1.8],hard=h.filter(x=>x>=.8).length,near=w.h.filter(x=>x>=.9*z.max).length;
- const T=h.reduce((a,x)=>a+(x==null?0:(x=clip(x,0,1),x*k[0]*Math.exp(k[1]*x))),0)*h.length/ok;
+ const T=h.reduce((a,x)=>a+(x==null?0:(x=clip(x,0,1),x*k[0]*Math.exp(k[1]*x))),0);   /* minutes with no reading add nothing */
  let big=0,small=0,peak=0;h.forEach((x,i)=>{if(x==null)return;if(peak){peak=Math.max(peak,x);if(x<=peak-.1)peak=0;else return}if(i<3||x<.75)return;const b=h.slice(Math.max(0,i-3),i).filter(v=>v!=null);if(b.length&&x-Math.min(...b)>=.12){Math.max(...h.slice(i,i+3).map(v=>v??0))>=.85?big++:small++;peak=x}});
  const f=(v,b)=>+Math.min(5,v<b?v/b:1+Math.log2(v/b)).toFixed(1);return{ae:f(T+1.5*Math.min(16,hard),25),an:f(Math.min(4,near*.3)+big*1.3+small*.6,3),T:Math.round(T),hard,near,surges:big+small}};
 const EFW=v=>['Little','Light','Maintains','Builds','Big session','Extreme'][Math.floor(v)];
 /* points so far, even on a day with few readings, and the average of the 14 days before */
-const pts=k=>zpts(zmin(series(start(k),start(k,1)),zones().b))+(lifted(k)?.add||0);
+const pts=k=>bandFrom()?bandSum(k):zpts(zmin(series(start(k),start(k,1)),zones().b))+(lifted(k)?.add||0);
 const usual14=k=>{const b=[];for(let i=1;i<=14;i++){const v=load(add(k,-i));if(v!=null)b.push(v)}return b.length>=5?avg(b):null};
-const load=k=>{const v=hrLoad(k);return v==null?null:v+(lifted(k)?.add||0)};
-const hrLoad=k=>memo('l'+k,()=>{const a=series(start(k),start(k,1)),n=a.filter(x=>x).length;if(n<360)return null;return zmin(a,zones().b).reduce((s,m,i)=>s+(i>1?m*i:0),0)});
+/* Load is the band's own workout load, added up for the day. A worn day with no recorded workout is 0. Days before the first
+   recorded workout count as unknown. Lifting effort is kept apart, because the two scales can't be added.
+   With no band load at all, Strap falls back to minutes x heart rate zone, plus lifting. */
+const bandFrom=()=>memo('bf',()=>{const w=D.wk.filter(w=>w.x?.load>0);return w.length?key(Math.min(...w.map(x=>x.s))):null});
+const bandSum=k=>memo('bs'+k,()=>D.wk.reduce((a,w)=>a+(key(w.s)===k?w.x?.load||0:0),0));
+const load=k=>{const v=hrLoad(k);return v==null?null:bandFrom()?v:v+(lifted(k)?.add||0)};
+const hrLoad=k=>memo('l'+k,()=>{const bf=bandFrom();if(bf){if(k<bf||k>key(D.last))return null;const s=bandSum(k);if(s||start(k)<D.t0*6e4)return s;return series(start(k),start(k,1)).filter(x=>x).length<360?null:0}
+ const a=series(start(k),start(k,1)),n=a.filter(x=>x).length;if(n<360)return null;return zmin(a,zones().b).reduce((s,m,i)=>s+(i>1?m*i:0),0)});
 
 /* recorded workouts plus sustained efforts, joined when they are really one session */
 const cutAt=(l,a,b)=>(l||[]).some(t=>t>=a-6e4&&t<=b+6e4);
@@ -42,7 +48,7 @@ const acts=k=>memo('a'+k,()=>{const z=zones(),s0=start(k),e0=start(k,1),L=D.wk.f
  L.sort((p,q)=>p.s-q.s);const G=[];for(const w of L){const g=G.at(-1);if(g){const gap=w.s-g.e,both=g.ps.length&&w.ps.length,lim=both?(g.ps.at(-1).k===w.ps[0].k?18e5:0):g.ps.length||w.ps.length?12e5:27e5;
    if(cutAt(P.joins,g.e,w.s)||(gap<=lim&&!cutAt(P.cuts,g.e,w.s))){if(gap>12e4)g.gaps.push([g.e,w.s]);g.e=Math.max(g.e,w.e);g.ps.push(...w.ps);g.n++;continue}}G.push({...w,gaps:[],n:1})}
  return G.map(g=>{const h=series(g.s,g.e),ok=h.filter(x=>x),r=g.ps,sum=f=>{const v=r.map(p=>p.x[f]).filter(x=>x);return v.length?v.reduce((p,q)=>p+q,0):null},zm=zmin(h,z.b),one=r.length===1&&g.n===1?r[0].x:{};
-  const w={s:g.s,e:g.e,gaps:g.gaps,parts:g.n,auto:!r.length,hot:ok.filter(x=>x>=T).length,h,zm,n:ok.length,x:{dist:sum('dist'),kcal:sum('kcal'),load:sum('load'),te:r.length?Math.max(...r.map(p=>p.x.te||0)):null,zt:one.zt,zm:one.zm},avg:one.avg||(ok.length?Math.round(avg(ok)):r[0]?.x.avg||null),max:Math.max(0,...r.map(p=>p.x.max||0),...ok)||null};
+  const w={s:g.s,e:g.e,gaps:g.gaps,parts:g.n,auto:!r.length,hot:ok.filter(x=>x>=T).length,h,zm,n:ok.length,x:{dist:sum('dist'),kcal:sum('kcal'),load:sum('load'),te:r.length?Math.max(...r.map(p=>p.x.te||0)):null,an:r.some(p=>p.x.an!=null)?Math.max(...r.map(p=>p.x.an||0)):null,zt:one.zt,zm:one.zm},avg:one.avg||(ok.length?Math.round(avg(ok)):r[0]?.x.avg||null),max:Math.max(0,...r.map(p=>p.x.max||0),...ok)||null};
   w.pause=g.gaps.reduce((p,q)=>p+q[1]-q[0],0)/6e4;w.rec=recov(w,z);const nm=nameOf(w);w.named=!!nm;w.name=nm?nm.n:r.length?r[0].nm||KIND[r[0].k]||'Workout':'Unnamed activity';return w}).filter(w=>!w.auto||w.hot>=15)});
 /* biggest one-minute fall from a hard minute, in or just after the session */
 const recov=(w,z)=>{const h=series(w.s,w.e+3*6e4);let b=null;for(let i=0;i<h.length-1;i++)if(h[i]>=z.b[2]&&h[i+1]){const d=h[i]-h[i+1];if(b==null||d>b)b=d}return b>0?b:null};
@@ -58,16 +64,21 @@ const BOUL={eff:[[26,89],[42,85.4],[57,83.2],[72,77.5]],deep:[[26,21.4],[42,20.4
 const SRIP=[[2.46,0],[71.65,20],[73.8,25],[78.56,40],[81,50],[83.16,60],[86.3,75],[87.31,80],[98.53,100]];
 const awakeMap=k=>memo('w'+k,()=>{const s=D.sleep[k],n=D.sleep[add(k,1)];if(!s)return null;const a=new Uint8Array(1440),t0=start(k);[s,n].forEach(x=>{if(!x)return;const f=(p,q,v)=>{for(let i=Math.max(0,Math.round((p-t0)/6e4));i<Math.min(1440,(q-t0)/6e4);i++)a[i]=v};f(x.s,x.e,1);x.st.forEach(([p,q,t])=>t==='awake'&&f(x.s+p*6e4,x.s+q*6e4,0))});return a});
 const sri=(k,n)=>memo('i'+k+n,()=>{let same=0,tot=0;const lim=D.sleep[k]?.e||0;for(let i=1;i<=n;i++){const a=awakeMap(add(k,-i)),b=awakeMap(add(k,-i+1));if(!a||!b||!D.sleep[add(k,-i+1)]||(i>1&&!D.sleep[add(k,-i+2)]))continue;const m=i===1?Math.min(1440,Math.round(rmin(lim,k))):1440;for(let j=0;j<m;j++){same+=a[j]===b[j];tot++}}return tot>=1440*4?-100+200*same/tot:null});
-const sleepScore=k=>memo('s'+k,()=>{const s=D.sleep[k];if(!s)return null;const a=age(k)||40,t=asleep(s)+(s.nap||0),h=t/60,parts=[];
- const add1=(id,n,p,w,val,g,d,r)=>parts.push({id,n,p:Math.round(clip(p,1,99)),w,val,g,d,r});
- let p=Phi((Math.min(h,8)-6.77)/1)*100;const longer=Math.round(clip(Phi((h-6.77)/1)*100,1,99));if(h>9)p-=(h-9)*25;
- add1('dur','Time asleep',p,.5,hm(t),`Longer than ${longer}% of adults`,`UK Biobank measured 60,977 adults with wrist trackers. They averaged 6h 46m. Points stop rising at 8 hours and fall after 9, because the biggest pooled study (1.38 million people) linked both short and long sleep to higher mortality.`,['wind','capp']);
- const S=sri(k,7);if(S!=null){const q=interp(S,SRIP);add1('reg','Regular hours',q,.2,Math.round(S)+' / 100',`More regular than ${Math.round(q)}%`,`This is the Sleep Regularity Index: how often you’re in the same state, asleep or awake, at the same time on back-to-back days. The UK Biobank middle value is 81.`,['wind'])}
- if(!s.none){const aw=Math.min(s.awake*2,s.awake+60),e=(asleep(s)/(asleep(s)+aw))*100,sl=asleep(s),pc=x=>x/sl*100,ref=x=>interp(a,BOUL[x]);
-  add1('eff','Staying asleep',Phi((e-ref('eff'))/8)*100,.08,Math.round(e)+'%',`Average for your age is ${Math.round(ref('eff'))}%`,`Bands miss about half of your time awake, so awake time is doubled here. The average comes from 5,273 healthy adults. The spread is my assumption, so this part counts least.`,['boul','chin']);
-  add1('deep','Deep sleep',Phi((pc(s.deep)-ref('deep'))/8.5)*100,.11,Math.round(pc(s.deep))+'%',`Average for your age is ${Math.round(ref('deep'))}%`,`Share of time asleep, against pooled lab results from 5,273 healthy adults. The spread comes from a study of older men. Older studies agree that deep sleep falls about 2 points per decade.`,['boul','fung','ohay']);
-  add1('rem','REM sleep',Phi((pc(s.rem)-ref('rem'))/6.2)*100,.11,Math.round(pc(s.rem))+'%',`Average for your age is ${Math.round(ref('rem'))}%`,`Share of time asleep, against pooled lab results from 5,273 healthy adults. The spread comes from a study of older men.`,['boul','fung'])}
- const v=Math.round(parts.reduce((x,q)=>x+q.p*q.w,0)/parts.reduce((x,q)=>x+q.w,0));return{v,parts,t,word:grade('sleep',v).w}});
+/* ---------- sleep score ----------
+   Last night: points for time asleep, less points for time awake.
+   7 nights: half the average nightly score, a quarter sleep debt, a quarter regularity.
+   7 hours comes from the adult sleep guideline (Watson 2015). Every other number here is this app's own choice. */
+const r1=v=>Number(v.toFixed(1));
+const durPts=h=>h>=7&&h<=8.5?100:h>8.5?100-(h-8.5)*8:h>=6?100-(7-h)*12:88-(6-h)*20;
+/* a night with no stages has no awake time to go on, so nothing comes off */
+const awakeOff=s=>s.none||s.awake<=30?0:s.awake<=60?10:20;
+const nightPts=s=>{const h=asleep(s)/60,d=durPts(h),off=awakeOff(s);return{h,d:r1(d),off,x:r1(clip(d-off,0,100))}};
+const sleepScore=k=>memo('s'+k,()=>{const s=D.sleep[k];if(!s)return null;const n=nightPts(s),v=Math.round(n.x);return{...n,v,t:asleep(s),tn:asleep(s)+(s.nap||0),word:grade('sleep',v).w}});
+/* hours after noon, so 11 pm and 12:30 am sit 1.5 hours apart */
+const fromNoon=t=>{const d=new Date(t);return(d.getHours()+d.getMinutes()/60+12)%24};
+const psd=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)))};
+const sleepWeek=k=>memo('sw'+k,()=>{const N=win(D.sleep,k,0,6),n=N.length;if(n<3)return{n};const P=N.map(nightPts),mean=avg(P.map(p=>p.x)),H=P.map(p=>p.h),debt=H.reduce((a,h)=>a+Math.max(0,7-h),0),ds=Math.max(0,100-debt*(7/n)*12),vl=psd(H),vb=psd(N.map(s=>fromNoon(s.s))),rg=Math.max(0,100-(15*vl+15*vb)),x=r1(.5*mean+.25*ds+.25*rg);
+ return{n,x,v:Math.round(x),mean,debt,ds,vl,vb,rg}});
 const nightsIn=(k,n)=>win(D.sleep,k,0,n-1);
 const habit=(k,n=14)=>memo('h'+k+n,()=>{const N=nightsIn(k,n);if(N.length<3)return null;return{bed:med(N.map(s=>rmin(s.s,key(s.e)))),wake:med(N.map(s=>rmin(s.e,key(s.e)))),len:med(N.map(asleep)),mids:N.map(mid),n:N.length}});
 /* when you should sleep: your usual wake time, minus your target, allowing for time awake in bed */
@@ -78,7 +89,7 @@ const rel=(o,k,fl,f=x=>x)=>{if(o[k]==null)return null;let b=win(o,k,7,34).map(f)
  const m=avg(b),s=Math.max(sd(b),fl);return{now:o[k],m,s,z1:(f(o[k])-m)/s,z7:early||w.length<4?null:(avg(w)-m)/s,wk:avg(w),n:b.length}};
 const blend=r=>r.z7==null?r.z1:.6*r.z7*1.5+.4*r.z1;
 
-const hrvInfo=k=>memo('v'+k,()=>{const r=rel(D.hrv,k,.06,Math.log);if(!r)return null;const w=win(D.hrv,k,0,27);return{...r,avg:avg(w),lo:Math.min(...w),hi:Math.max(...w),nights:w.length,wkms:r.wk!=null?Math.exp(r.wk):null,line:r.m!=null?Math.exp(r.m-.5*r.s):null,x:D.hvn[k],rs:r.m==null?null:Math.round(clip(72+22*blend(r),5,100)),score:r.m==null?null:Math.round(clip(72+22*r.z1,3,100)),band:r.m==null?null:[Math.exp(r.m-.5*r.s),Math.exp(r.m+.5*r.s)]}});
+const hrvInfo=k=>memo('v'+k,()=>{const r=rel(D.hrv,k,.06,Math.log);if(!r)return null;const w=win(D.hrv,k,0,27);return{...r,avg:avg(w),lo:Math.min(...w),hi:Math.max(...w),nights:w.length,wkms:r.wk!=null?Math.exp(r.wk):null,line:r.m!=null?Math.exp(r.m-.5*r.s):null,x:D.hvn[k],score:r.m==null?null:Math.round(clip(72+22*r.z1,3,100)),band:r.m==null?null:[Math.exp(r.m-.5*r.s),Math.exp(r.m+.5*r.s)]}});
 
 const health=k=>memo('f'+k,()=>{const f=[],hv=hrvInfo(k),h=rel(D.rhr,k,1.5),t=rel(D.temp,k,.2),b=rel(D.resp,k,.4),o=rel(D.spo,k,.7),L=[];
  const row=(n,v,u,r,dp,bad,why)=>{if(v==null)return;L.push({n,v:v.toFixed(dp)+u,d:r?.m!=null?v-r.m:null,dp,bad:!!bad});if(bad)f.push(why)};
@@ -93,27 +104,68 @@ const health=k=>memo('f'+k,()=>{const f=[],hv=hrvInfo(k),h=rel(D.rhr,k,1.5),t=re
  const known=L.filter(x=>x.d!=null).length;return{f,L,notes,known}});
 
 /* five colours: 0 red, 1 orange, 2 amber, 3 yellow, 4 green. The words describe a number. They never say what to do: that's js/coach.js */
-const GR={energy:[[25,45,65,80],['Empty','Low','Okay','Good','Full']],ready:[[30,45,57,67],['Very low','Low','A bit low','Near usual','Usual']],sleep:[[25,40,55,70],['Poor','Low','Average','Good','Very good']],hrv:[[30,45,57,67],['Very low','Low','A bit low','Near normal','Normal or better']],gut:[[30,50,68,85],['Severe symptoms','Strong symptoms','Moderate symptoms','Mild symptoms','Comfortable']],load:[[50,80,130,150],['Far below','Below usual','Usual','Above usual','Far above'],[2,3,4,1,0]]};
+const GR={energy:[[25,45,65,80],['Empty','Low','Okay','Good','Full']],ready:[[60,80],['Low','Moderate','Optimal'],[0,2,4]],sleep:[[50,70,85],['Poor','Fair','Good','Optimal'],[0,2,3,4]],hrv:[[30,45,57,67],['Very low','Low','A bit low','Near normal','Normal or better']],sym:[[15,35],['Low','Moderate','High'],[4,2,0]],load:[[50,80,130,150],['Far below','Below usual','Usual','Above usual','Far above'],[2,3,4,1,0]]};
 const grade=(t,v)=>{const g=GR[t],i=g[0].filter(x=>v>=x).length;return{i,c:g[2]?g[2][i]:i,w:g[1][i]}};
 
-/* load: this week against your usual week (last 28 days) */
-const wkLoad=(e,add0=0)=>{const g=n=>{const a=[];for(let i=0;i<n;i++){const v=(liftOld()?load:hrLoad)(add(e,-i));if(v!=null)a.push(v)}return a};const a=g(7),c=g(28);if(a.length<4||c.length<14)return{n:c.length};if(add0)a[0]+=add0,c[0]+=add0;const A=avg(a)*7,U=Math.max(avg(c)*7,100);return{A,U,r:A/U,n:c.length}};
+/* Foster 1998: monotony = average daily load / how much it varies (SD), strain = the week's load x monotony. Seven days ending on k.
+   There is no published safe line. Foster compared athletes with their own past weeks, so this does too */
+const strain=k=>memo('sn'+k,()=>{const v=[];for(let i=0;i<7;i++){const x=load(add(k,-i));if(x==null)return null;v.push(x)}const t=v.reduce((a,x)=>a+x,0),s=psd(v);return t&&s?{t:Math.round(t),m:avg(v)/s,s:Math.round(t*avg(v)/s)}:{t:Math.round(t),m:null,s:null}});
+/* load: recent days against your usual, both as exponentially weighted averages, so yesterday counts more than last week.
+   Murray 2017 found this picked up injury risk better than plain averages. Decay is 2/(7+1) and 2/(28+1).
+   Days without enough readings are skipped. Each average starts from the first week, not one day, so one big day can't set the level */
+const EWA=2/8,EWC=2/29;
+const wkLoad=e=>{const L=[];let a=0,c=0;for(let i=119;i>=0;i--){const v=(liftOld()?load:hrLoad)(add(e,-i));if(v==null)continue;L.push(v);if(i<7)a++;if(i<28)c++}if(a<4||c<14)return{n:c};
+ let A=avg(L.slice(0,7)),U=A;L.forEach(v=>{A=v*EWA+A*(1-EWA);U=v*EWC+U*(1-EWC)});A*=7;U=Math.max(U*7,100);return{A,U,r:A/U,n:c}};
 const loadInfo=k=>memo('L'+k,()=>{const y=wkLoad(add(k,-1)),t=load(k)!=null?wkLoad(k):{},b=(t.r||0)>(y.r||0)?t:y;if(b.r==null)return{need:Math.max(1,14-Math.max(y.n||0,t.n||0))};
  let hard=null;for(let i=0;i<90;i++){const e=add(k,-i),z=zmin(series(start(e),start(e,1)),zones().b);if(z[4]+z[5]>=8){hard=i;break}}
  return{p:Math.round(b.r*100),ry:y.r,A:b.A,U:b.U,n:b.n,hard}});
-const ready=k=>memo('r'+k,()=>{const hv=hrvInfo(k),h=rel(D.rhr,k,1.5),sl=sleepScore(k),parts=[],y=add(k,-1);
- if(hv?.score!=null)parts.push({n:'HRV',v:hv.rs,ms:Math.round(hv.now),w:.4,k:'--hrv',d:`${Math.round(hv.wkms)} this week, ${Math.round(Math.exp(hv.m))} usually.`});
- if(h?.m!=null)parts.push({n:'Resting heart rate',v:Math.round(clip(72-22*blend(h),0,100)),w:.2,k:'--bad',d:`${Math.round(h.now)} bpm against a usual ${Math.round(h.m)}.`});
- if(sl){const w=win(D.sleep,k,0,6).map(s=>asleep(s)+(s.nap||0)),need=prof().need*60,debt=clip(100-Math.max(0,need-avg(w))*.6,0,100);parts.push({n:'Sleep',v:Math.round(.7*clip(72+(sl.v-50)*.6,0,100)+.3*debt),w:.25,k:'--sleep',d:`${hm(sl.t)} last night. Average ${hm(avg(w))}.`})}
- const L=load(y),b=[];for(let i=2;i<=29;i++){const v=load(add(k,-i));if(v!=null)b.push(v)}
- let lz=null;if(L!=null&&b.length>=7){lz=(L-avg(b))/Math.max(sd(b),25);parts.push({n:'Yesterday’s load',v:Math.round(clip(80-16*Math.max(lz,-1),0,100)),w:.15,k:'--load',d:`${Math.round(L)} points against a usual ${Math.round(avg(b))}.`})}
- const core=parts.some(p=>p.n==='HRV')||parts.length>=3;if(!core)return{need:Math.max(0,5-(hv?.n||0)),nights:hv?.n||0,parts};
- let v=parts.reduce((a,p)=>a+p.v*p.w,0)/parts.reduce((a,p)=>a+p.w,0);const caps=[],cap=(m,t)=>{if(v>m){v=m;caps.push(t)}},H=health(k);
- if(hv?.z7!=null&&hv.z7<-.5)cap(66,'Your 7-night HRV is below your normal band.');
- if(sl&&sl.t<300)cap(60,'You slept under 5 hours.');
+/* ---------- readiness ----------
+   The owner's Athlete Readiness Index, version 3: body, sleep, load and stress, each 0-100, multiplied together as a weighted geometric mean,
+   so one poor part pulls the score down more than it would in a plain average. Usual is 70 and each SD is worth 15.
+   Sleep and stress look back 3 days at 50, 30 and 20%. Weights start fixed and can be learned from "How do you feel?" (see learnW).
+   Weights, scales and cut-offs are the index's own. No study tested them. */
+const RW4={ans:.35,sleep:.25,load:.25,stress:.15},LB=[.5,.3,.2],zSub=z=>clip(70+15*z,5,100);
+/* the latest day must be there. A missing earlier day is left out and the others count for more */
+const back3=f=>{const a=LB.map((w,i)=>[w,f(i)]).filter(x=>x[1]!=null);if(f(0)==null)return null;return a.reduce((s,[w,v])=>s+w*v,0)/a.reduce((s,[w])=>s+w,0)};
+const zOf=(now,b,fl)=>now==null||b.length<5?null:(now-avg(b))/Math.max(sd(b),fl);
+const loadSub=x=>clip(x>1.3?77.5-(x-1.3)*120:x<.8?77.5-(.8-x)*80:85-Math.abs(x-1.05)*30,5,100);
+const rparts=k=>memo('q'+k,()=>{const hv=hrvInfo(k),sl=sleepScore(k),y=add(k,-1),parts=[],B=win(D.hrv,k,1,28),Rb=win(D.rhr,k,1,28),zh=zOf(D.hrv[k]&&Math.log(D.hrv[k]),B.map(Math.log),.06),zr0=zOf(D.rhr[k],Rb,1.5),zr=zr0==null?null:-zr0;
+ const za=zh==null?zr:zr==null?zh:.6*zh+.4*zr;
+ if(za!=null)parts.push({n:zh==null?'Resting heart rate':zr==null?'HRV':'HRV and resting heart rate',v:zSub(za),id:'ans',k:'--hrv',d:[zh!=null&&`HRV ${Math.round(D.hrv[k])} ms, usually ${Math.round(Math.exp(avg(B.map(Math.log))))}.`,zr!=null&&`Resting heart rate ${Math.round(D.rhr[k])} bpm, usually ${Math.round(avg(Rb))}.`].filter(Boolean).join(' ')});
+ if(sl){const N=i=>sleepScore(add(k,-i)),s3=back3(i=>N(i)?.v),debt=back3(i=>N(i)?Math.max(0,420-N(i).t):null),pen=debt>60?(debt-60)*.15:0;
+  parts.push({n:'Sleep, last 3 nights',v:clip(s3-pen,5,100),id:'sleep',k:'--sleep',d:`Sleep scores ${[0,1,2].map(i=>N(i)?.v).filter(x=>x!=null).join(', ')}, newest first. Last night counts half.${pen>=.5?` Less ${Math.round(pen)} for being over an hour short of 7 hours a night.`:''}`})}
+ const li=loadInfo(k),x=li.ry;if(x!=null)parts.push({n:'Load',v:loadSub(x),id:'load',k:'--load',d:`Up to yesterday, recent training was ${Math.round(x*100)}% of your usual. Best is near 105%.`});
+ const st=stressDay(y),sb=[];for(let i=2;i<=29;i++){const q=stressDay(add(k,-i));if(q)sb.push(q.v)}const s3=back3(i=>stressDay(add(y,-i))?.v),zs=zOf(s3,sb,2);
+ if(zs!=null)parts.push({n:'Stress, last 3 days',v:zSub(-zs),id:'stress',k:'--mid',d:`Up to yesterday, about ${Math.round(s3)} of 100, usually ${Math.round(avg(sb))}. Yesterday counts half.`});
+ return{hv,x,y,zh,za,parts}});
+const ready=k=>memo('r'+k,()=>{const{hv,x,y,zh,za,parts:P0}=rparts(k),RW=learnW().w,parts=P0.map(p=>({...p,w:RW[p.id]}));
+ /* how yesterday compared with your own days, for the chip on Today */
+ const L=load(y),b=[];for(let i=2;i<=29;i++){const v=load(add(k,-i));if(v!=null)b.push(v)}const lz=L!=null&&b.length>=7?(L-avg(b))/Math.max(sd(b),25):null;
+ if(!(zh!=null||parts.length>=3))return{need:Math.max(0,5-(hv?.n||0)),nights:hv?.n||0,parts};
+ /* a missing part is left out and the others count for more */
+ const W=parts.reduce((a,p)=>a+p.w,0);let v=Math.exp(parts.reduce((a,p)=>a+p.w*Math.log(p.v),0)/W);parts.forEach(p=>{p.v=Math.round(p.v);p.w/=W});
+ const caps=[],cap=(m,t)=>{if(v>m){v=m;caps.push(t)}},H=health(k);
  if(H.f.length>=3)cap(35,'Three or more body signals are out of range.');else if(H.f.length===2)cap(55,'Two body signals are out of range.');
- if(loadInfo(k).ry>1.5)cap(66,'Your weekly load has spiked above 150% of usual.');
- v=Math.round(v);return{v,parts,caps,lz,early:hv?.z7==null}});
+ if(x>=1.5)cap(59,'Your recent load is 150% or more of your usual.');else if(x>1.3)cap(79,'Your recent load is over 130% of your usual.');
+ if(za<=-1.5)cap(59,'HRV and resting heart rate are far from your usual.');else if(za<-.5)cap(79,'HRV and resting heart rate are a little off your usual.');
+ v=Math.round(v);return{v,parts,caps,lz,za,early:hv?.z7==null}});
+
+/* ---------- weights learned from "How do you feel?" ----------
+   Ridge regression from the four parts to your own 1-10 answers, as in the owner's version 3, with four repairs:
+   - both sides are centred first. Without that the fit mostly described the average answer, and in made-up diaries found the right part only a third of the time
+   - a part that points the wrong way (worse sleep, better day) gets the smallest weight, where the original flipped its sign and counted it in full
+   - it waits for 30 answered days, as the original's notes say (its code used 14)
+   - learned weights are only used if they fit your answers better than 99% of 400 shuffles of those answers. Otherwise the starting weights stay.
+   30 days, 180 days and 99% are this app's own. Answers from before version 22 count as 2, 5 and 8 */
+const FEEL0={bad:2,ok:5,good:8},feelN=v=>typeof v==='number'?v:FEEL0[v]??null,LID=['ans','sleep','load','stress'],LMIN=30;
+const ridge=(A,B)=>{const M=A.map((r,i)=>[...r,...B[i]]),n=A.length;for(let i=0;i<n;i++){let q=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[q][i]))q=r;[M[i],M[q]]=[M[q],M[i]];const d=M[i][i];M[i]=M[i].map(x=>x/d);for(let r=0;r<n;r++)if(r!==i){const f=M[r][i];M[r]=M[r].map((x,c)=>x-f*M[i][c])}}return M.map(r=>r.slice(n))};
+const fitW=(X,Y)=>{const n=Y.length,cs=a=>{const m=avg(a),s=sd(a)||1;return a.map(v=>(v-m)/s)},Z=[0,1,2,3].map(j=>cs(X.map(r=>r[j]))),y=cs(Y),
+ inv=ridge([0,1,2,3].map(i=>[0,1,2,3].map(j=>Z[i].reduce((a,v,q)=>a+v*Z[j][q],0)+(i===j?.5:0))),[0,1,2,3].map(i=>[0,1,2,3].map(j=>+(i===j))));
+ const go=y=>{const c=Z.map(z=>z.reduce((a,v,q)=>a+v*y[q],0)),b=inv.map(r=>Math.max(0,r.reduce((a,v,q)=>a+v*c[q],0)));let xy=0,xx=0;for(let q=0;q<n;q++){const p=b[0]*Z[0][q]+b[1]*Z[1][q]+b[2]*Z[2][q]+b[3]*Z[3][q];xy+=p*y[q];xx+=p*p}return{b,r:xx?xy/Math.sqrt(xx*n):0}};
+ const T=go(y);let s=11,hit=0;const u=[...y];for(let t=0;t<400;t++){for(let i=n-1;i>0;i--){s=s*16807%2147483647;const j=s%(i+1);[u[i],u[j]]=[u[j],u[i]]}if(go(u).r>=T.r)hit++}
+ const f=T.b.map(v=>Math.max(v,.05)),S=f.reduce((a,v)=>a+v,0);return{w:f.map(v=>v/S),r:T.r,p:(hit+1)/401}};
+const learnW=()=>memo('LW',()=>{const X=[],Y=[];Object.keys(P.feel||{}).sort().slice(-180).forEach(k=>{const f=feelN(P.feel[k]);if(f==null)return;const q=rparts(k).parts;if(q.length<4)return;X.push(LID.map(i=>q.find(p=>p.id===i).v));Y.push(f)});
+ const n=Y.length;if(n<LMIN||new Set(Y).size<2)return{w:RW4,n};const F=fitW(X,Y);return F.p<=.01?{w:Object.fromEntries(LID.map((i,j)=>[i,F.w[j]])),n,on:1}:{w:RW4,n,tried:1}});
 
 /* skimmable insights: v = headline, l = label, g = tagline, d = detail on tap */
 function chips(k){const r=ready(k),hv=hrvInfo(k),h=rel(D.rhr,k,1.5),s=sleepScore(k),o=[];

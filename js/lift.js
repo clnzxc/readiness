@@ -19,7 +19,7 @@ const liftOld=()=>memo('lo',()=>{const f=LOG.find(e=>e.k==='ex'&&!rehab(e.x)||e.
 /* rating form and summary inside the strength card */
 let lr=null;
 function liftBox(k){const f=lifted(k);if(!f||!f.n&&f.est)return'';const w=D&&acts(k).find(isLift);
- if(!lr&&!f.est)return`<div class="lfs"><div><b>Effort ${f.r} of 10, ${f.m} min</b><p class="mut">${f.add?`Adds ${f.add} load points${f.hr?` on top of ${f.hr} from heart rate`:''}.`:'Your heart rate already covers this session.'}</p></div><button class="btn sm" data-lf="edit" data-k="${k}">Change</button></div>`;
+ if(!lr&&!f.est)return`<div class="lfs"><div><b>Effort ${f.r} of 10, ${f.m} min</b><p class="mut">${bandFrom()?'Kept apart from load, on its own scale.':f.add?`Adds ${f.add} load points${f.hr?` on top of ${f.hr} from heart rate`:''}.`:'Your heart rate already covers this session.'}</p></div><button class="btn sm" data-lf="edit" data-k="${k}">Change</button></div>`;
  if(!lr||lr.k!==k)lr={k,r:f.est?null:f.r,m:f.est?w?Math.round((w.e-w.s)/6e4):'':f.m};
  return`<div class="lfb"><b class="f1" style="margin-top:4px" id="lf-h">How hard was the whole session?</b><div class="lfr" role="group" aria-labelledby="lf-h">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-lf="${n}" aria-pressed="${lr.r===n}" aria-label="${n}, ${RW[n]}">${n}</button>`).join('')}</div><p class="mut pbt">${lr.r?`<b>${lr.r}. ${RW[lr.r]}</b>`:'1 is very easy, 10 is all you had.'}</p>
  <label class="f1" for="lf-m">How long, in minutes?</label><div class="nf"><input id="lf-m" inputmode="numeric" value="${lr.m}" placeholder="Including rests" style="max-width:150px;flex:none"><button class="btn pri" data-lf="save" style="flex:1;justify-content:center">Save effort</button></div><p id="lf-e" class="fe" role="alert"></p></div>`}

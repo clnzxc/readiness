@@ -7,6 +7,9 @@
 const FG=['Fructans','GOS','Lactose','Excess fructose','Sorbitol','Mannitol'],FO=['Alcohol','Caffeine','Fatty or fried food','Spicy food'];
 /* published low-FODMAP limits per sitting, grams (Varney 2017). 0.3 for oligosaccharides is the grain, nut and pulse figure */
 const FLIM=[.3,.3,1,.15,.2,.2];
+/* Varney 2017 sets two limits for fructans and GOS: 0.3 g in grains, pulses, nuts and seeds, 0.2 g in everything else */
+const G3=new Set(['rice','rice cakes','gluten free bread','corn flakes','bread','wholemeal bread','rye bread','sourdough','spelt bread','wrap','pasta','couscous','barley','flour','oats','weetbix','muesli','crackers','biscuit','croissant','firm tofu','silken tofu','soy milk','oat milk','muesli bar','chickpeas','kidney beans','baked beans','butter beans','split peas','lentils','canned lentils','soybeans','soy mince','hummus','falafel','cashew','pistachio','almonds','hazelnut','peanut','walnut','beer']);
+const limOf=(o,i)=>i<2?o.lim||(G3.has(o.n)?.3:.2):FLIM[i];
 /* name|other names ; grams when eaten alone ; grams when it's part of a dish ; six values ; flags ; quality */
 const FI=`
 garlic|garlic powder|garlic clove|garlic cloves|aioli;4;4;17.4,0,0,0,0,0;;m
@@ -242,7 +245,7 @@ const FAL=[...new Set([...FMAP.keys(),...FREC.keys()])].sort((a,b)=>b.length-a.l
 /* values from a private food file, if one is loaded on this device */
 let FP=null;const setFP=j=>{FP=j&&Array.isArray(j.foods)?{at:j.made||'',n:j.foods.length,by:new Map(j.foods.filter(f=>f.ingredient).map(f=>[f.ingredient,f])),all:j.foods}:null;fClear()};
 const fNorm=s=>s.toLowerCase().replace(/[’']/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 -]/g,' ').replace(/\s+/g,' ').trim();
-const ingOf=n=>{const o=FMAP.get(n);if(o){const p=FP?.by.get(o.n);return p?{...o,v:p.g100,q:p.confidence==='confirmed'?'c':'v',src:p}:o}const p=FP?.all.find(f=>f.name.toLowerCase()===n);return p?{n,s:p.serve_g||50,c:p.serve_g||50,v:p.g100,g:'',q:'v',src:p}:null};
+const ingOf=n=>{const o=FMAP.get(n);if(o){const p=FP?.by.get(o.n);return p?{...o,v:p.g100,lim:p.lim,q:p.confidence==='confirmed'?'c':'v',src:p}:o}const p=FP?.all.find(f=>f.name.toLowerCase()===n);return p?{n,lim:p.lim,s:p.serve_g||50,c:p.serve_g||50,v:p.g100,g:'',q:'v',src:p}:null};
 /* dishes can hold other dishes, for example parma holds pasta sauce */
 function flat(r,k=1,d=0){const out=[];r.forEach(([n,g])=>{const o=FMAP.get(n)||!FREC.has(n);if(o||d>2)return out.push([n,g*k]);const R=FREC.get(n).r,t=R.reduce((a,x)=>a+x[1],0);out.push(...flat(R,k*g/t,d+1))});return out}
 let FC=new Map;const fClear=()=>{FC=new Map};
@@ -261,8 +264,8 @@ function fodParse(s){const k=fNorm(s);let r=' '+k+' ';const no=[];const own=P.re
  const left=r.replace(/~/g,' ').split(' ').filter(w=>w.length>2&&!/^(with|and|the|some|of|on|in|large|big|small|little|half|fresh|raw|cooked|grilled|fried|baked|steamed|roast|roasted|homemade|leftover|free|gluten|dairy|lactose|vegan|bowl|plate|cup|piece|slice|slices|serve|double|extra|mini|for|hot|cold|iced|plain|organic|bit)$/.test(w));
  return{k,r:R,own:false,hit:H.length>0,miss:left}}
 /* the totals for one logged food: grams of each FODMAP, share of the limit, and where it came from */
-function fodRead(s){const k=fNorm(s);if(FC.has(k))return FC.get(k);const p=fodParse(s),v=[0,0,0,0,0,0],est=[0,0,0,0,0,0],by=[];let g='';p.r.forEach(([n,w])=>{const o=ingOf(n);if(!o)return;const a=o.v.map(x=>x*w/100);a.forEach((x,i)=>{v[i]+=x;if(o.q==='e')est[i]+=x});g+=o.g;by.push({n,w,a,q:o.q,o})});
- const o={...p,v,est,by,g:[...new Set(g)].join(''),load:v.map((x,i)=>x/FLIM[i])};if(FC.size>600)FC.clear();FC.set(k,o);return o}
+function fodRead(s){const k=fNorm(s);if(FC.has(k))return FC.get(k);const p=fodParse(s),v=[0,0,0,0,0,0],load=[0,0,0,0,0,0],est=[0,0,0,0,0,0],by=[];let g='';p.r.forEach(([n,w])=>{const o=ingOf(n);if(!o)return;const a=o.v.map(x=>x*w/100);a.forEach((x,i)=>{v[i]+=x;load[i]+=x/limOf(o,i);if(o.q==='e')est[i]+=x});g+=o.g;by.push({n,w,a,q:o.q,o})});
+ const o={...p,v,est,by,g:[...new Set(g)].join(''),load};if(FC.size>600)FC.clear();FC.set(k,o);return o}
 const lvl=x=>x<.15?0:x<=1?1:x<3?2:3,LVN=['None','Low','Moderate','High'];
 const doseOf=s=>{const r=fodRead(s);return[...r.load,...['a','c','f','s'].map(c=>r.g.includes(c)?1:0)]};
 /* rough fat, grams per 100 g as eaten, for foods with a meaningful amount. From public food composition tables */
