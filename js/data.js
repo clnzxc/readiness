@@ -37,8 +37,8 @@ function session(b,t,X){if(!b||b.length<14)return null;const u=o=>b[o]|b[o+1]<<8
  const tot=o=>o.deep+o.light+o.rem+o.awake;
  if(tot(sum)<len*.6){r.st=[];if(b.length>=594){sum.rem=u(586);sum.light=u(588);sum.deep=u(590);sum.awake=u(592)}if(tot(sum)<len*.6||tot(sum)>len*1.3)return Object.assign(r,{none:1,deep:0,light:0,rem:0,awake:0})}
  return Object.assign(r,sum)}
-function fromMinutes(rows){const out=[];let c=null;for(const[t,,k,,d,m]of rows){if(k!==120)continue;const ty=(m&127)>55?'rem':(d&127)>42?'deep':'light';
-  if(c&&t-c.last<=3600){const g=(t-c.last)/60-1;if(g>0)c.m.push(...Array(Math.round(g)).fill('awake'))}else{if(c)out.push(c);c={t0:t,m:[]}}c.m.push(ty);c.last=t}
+function fromMinutes(rows,gap=3600){const out=[];let c=null;for(const[t,,k,,d,m]of rows){if(k!==120)continue;const ty=(m&127)>55?'rem':(d&127)>42?'deep':'light';
+  if(c&&t-c.last<=gap){const g=(t-c.last)/60-1;if(g>0)c.m.push(...Array(Math.round(g)).fill('awake'))}else{if(c)out.push(c);c={t0:t,m:[]}}c.m.push(ty);c.last=t}
  if(c)out.push(c);return out.filter(x=>x.m.length>=20).map(x=>{const r={s:x.t0*1e3,e:x.last*1e3+6e4,st:[],deep:0,light:0,rem:0,awake:0,est:1};x.m.forEach((k,i)=>{r[k]++;const l=r.st.at(-1);l&&l[2]===k?l[1]=i+1:r.st.push([i,i+1,k])});return r})}
 
 function readDb(db){
@@ -53,10 +53,15 @@ function readDb(db){
  const n=last?Math.floor(last/60)-d.t0+1:0,hr=new Uint8Array(n),kd=new Uint8Array(n),mv=new Uint8Array(n),kn=new Uint8Array(n),sl=[];
  each(`select TIMESTAMP,HEART_RATE,RAW_KIND,STEPS,DEEP_SLEEP,REM_SLEEP,RAW_INTENSITY from HUAMI_EXTENDED_ACTIVITY_SAMPLE where TIMESTAMP>=${from} order by 1`,r=>{const[t,h,k,s]=r,i=Math.floor(t/60)-d.t0;if(i<0||i>=n)return;kn[i]=1;mv[i]=s>0?255:clip(r[6]||0,0,254);if(h>30&&h<240)hr[i]=Math.max(hr[i],h);if(k===120){kd[i]=1;sl.push(r)}if(s>0){const y=key(t*1e3);d.steps[y]=(d.steps[y]||0)+s}});
  d.hr=pack(hr);const X={t0:d.t0,hr,kd,last:d.last};
- const put=r=>{if(!r)return;const k=key(r.e),o=d.sleep[k];if(!o)return d.sleep[k]=r;const a=o.e-o.s>=r.e-r.s?o:r,b=a===o?r:o;const ov=Math.min(a.e,b.e)-Math.max(a.s,b.s);a.nap=(o.nap||0)+(r.nap||0);if(ov<=0&&!b.none)a.nap+=b.deep+b.light+b.rem;d.sleep[k]=a};
+ /* naps: any other sleep on the same day with 20 minutes or more asleep, kept with its times and stages */
+ const addNap=(a,r)=>{const t=r.deep+r.light+r.rem;if(t<20||Math.min(a.e,r.e)>Math.max(a.s,r.s)||(a.naps||[]).some(n=>Math.min(n.e,r.e)>Math.max(n.s,r.s)))return;(a.naps??=[]).push({s:r.s,e:r.e,st:r.st,deep:r.deep,light:r.light,rem:r.rem,awake:r.awake,est:r.est});a.naps.sort((x,y)=>x.s-y.s);a.nap=(a.nap||0)+t};
+ const put=r=>{if(!r)return;const k=key(r.e),o=d.sleep[k];if(!o)return d.sleep[k]=r;const a=o.e-o.s>=r.e-r.s?o:r,b=a===o?r:o;const old=o.naps||[];delete o.naps;delete o.nap;if(!b.none)addNap(a,b);old.forEach(n=>addNap(a,n));d.sleep[k]=a};
  const recs=q('select TIMESTAMP,DATA from HUAMI_SLEEP_SESSION_SAMPLE order by 1');X.rule=rule(recs,X);recs.forEach(([t,b])=>{const r=session(b,t,X);if(r&&r.e<=d.last+18e5)put(r)});
  const have=new Set(Object.keys(d.sleep).filter(k=>d.sleep[k].e-d.sleep[k].s>=9e6));
- const mins=fromMinutes(sl).filter(r=>!have.has(key(r.e)));mins.forEach(r=>{const k=key(r.e);if(d.sleep[k]&&!d.sleep[k].est&&!have.has(k))delete d.sleep[k]});mins.forEach(put);
+ const mins=fromMinutes(sl).filter(r=>!have.has(key(r.e)));mins.forEach(r=>{const k=key(r.e);if(d.sleep[k]&&!d.sleep[k].est&&!have.has(k))delete d.sleep[k]});mins.forEach(put);/* on days with a full night from the band, look only at sleep minutes outside it. A 30-minute break starts a new nap.
+    Anything closer than that to the night is its edge, not a nap */
+ const main=[...have].map(k=>d.sleep[k]),outN=new Uint8Array(n);main.forEach(m=>{for(let i=Math.max(0,Math.floor(m.s/6e4)-d.t0);i<Math.min(n,Math.ceil(m.e/6e4)-d.t0);i++)outN[i]=1});
+ fromMinutes(sl.filter(r=>!outN[Math.floor(r[0]/60)-d.t0]),1800).forEach(r=>{const k=key(r.e);if(have.has(k)&&main.every(m=>r.s-m.e>=18e5||m.s-r.e>=18e5))addNap(d.sleep[k],r)});
  for(const k in d.sleep)if(d.sleep[k].e-d.sleep[k].s<72e5)delete d.sleep[k];
  /* overnight readings belong to the night whose sleep they fall in */
  const end=key(d.last||Date.now()),

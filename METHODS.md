@@ -1,7 +1,7 @@
 # How Strap works everything out
 
 <!-- auto:version -->
-**Describes Strap version 22.**
+**Describes Strap version 23.**
 <!-- /auto:version -->
 
 This lists every number Strap shows, how it's calculated and where the method comes from. It also says which parts are Strap's own choice.
@@ -79,7 +79,7 @@ Strap reads a Gadgetbridge export on your device.
 | Stress | **Band.** 0 to 100, averaged into 5-minute blocks. Last 60 days |
 | Steps, workouts, calories, VO₂max | **Band** |
 
-A sleep belongs to the day it ends. Sleeps under 2 hours are dropped, except that extra sleep on the same day can count as a nap.
+A sleep belongs to the day it ends. Main sleeps under 2 hours are dropped. Any other sleep on the same day counts as a nap if it has 20 minutes or more asleep and doesn't overlap the main one.
 
 ## 3. Sleep
 
@@ -100,7 +100,7 @@ A sleep belongs to the day it ends. Sleeps under 2 hours are dropped, except tha
 | 31 to 60 minutes | 10 |
 | Over 60 minutes | 20 |
 
-- Time asleep is deep + light + REM. Naps don't count.
+- Time asleep is deep + light + REM. Naps don't count here. See Naps below.
 - If a night has no stages, Strap assumes 90% of it was sleep and takes nothing off for time awake.
 - **Example:** 6 h 18 asleep and 30 minutes awake is 100 − (0.7 × 12) − 0 = **92**.
 
@@ -126,6 +126,28 @@ A sleep belongs to the day it ends. Sleeps under 2 hours are dropped, except tha
 | Weights and points | **Strap's own** |
 
 **Words for both scores (Strap's own):** Optimal 85 or more, Good 70 to 84, Fair 50 to 69, Poor under 50.
+
+### Naps
+
+Naps come from the band's sleep sessions, or from its minute-by-minute sleep marks when it saved no session. Their stages are then estimated, and a break of more than 30 minutes starts a new nap. Sleep marks within 30 minutes of the main sleep are treated as its edge and ignored (**Strap's own**). A nap belongs to the day it ends, along with the night before it.
+
+| Number | What a nap does |
+|---|---|
+| Last night's score, HRV | Nothing |
+| Sleep debt | Pays back that day's shortfall under 7 hours, minute for minute. It can't pay back other days or be saved up |
+| 7-night score | Improves through the debt part. The nightly average and regularity ignore naps |
+| Readiness | Last night is scored without naps. The two nights before are scored with them, as if the nap were part of the night. A nap never lowers a score |
+| Energy | See Stress and energy |
+| Body age, Your week | Added to sleep length |
+
+**So 5 hours plus a 2-hour nap counts as 7 hours** for sleep debt and, from the next day, for that night's part of readiness.
+
+| Part | Basis |
+|---|---|
+| Adding naps to the night | **Adapted.** In Mollicone 2008, 90 adults spent 10 days on different mixes of night sleep and naps. Alertness followed total time in bed per 24 hours, however it was split |
+| The 20-minute minimum | **Strap's own**, to avoid counting lying still |
+
+**The evidence isn't all one way.** A small 2018 study of 19 people on 5-hour nights found a 45-minute nap break helped that day but not the next morning. Night sleep also has benefits these studies didn't measure. Mollicone 2008 had 80 citations when checked, under the usual 100. The owner allowed it.
 
 ### Shown, but not scored
 
@@ -320,7 +342,14 @@ The band's own 0 to 100 reading (**band**). Strap averages it for the day and ne
 - Training: 0.22 × training impulse, counting minutes at 35% of heart-rate reserve or more. Lifting that heart rate missed is added.
 - Stress above 40, when not training: up to 1.4 points an hour.
 
-It refills during sleep towards the next morning's start and never drops below 5. Training impulse is **published**. **Everything else is Strap's own.** It has never been tested against a lab measure.
+**What a nap gives back.** It stops the drain, then adds the larger of these, spread over the nap:
+
+1. **What the short night cost.** The sleep part of the morning start is worked out again with the nap added to the night.
+2. **A lift of 0.76 SD** of your own morning levels over the last 28 days. It needs 7 of them. Any amount above the first fades over 155 minutes.
+
+Mesas 2023 pooled 22 trials of 291 active men aged 18 to 35. Naps cut tiredness by 0.76 SD (95% range 0.28 to 1.24), after normal and short nights. Brooks 2006 saw benefits for up to 155 minutes, and grogginess straight after a 30-minute nap, which Strap doesn't model. Turning a study's SD into energy points is **Strap's own**. Mesas 2023 had 48 citations when checked, under the usual 100. The owner allowed it. Sleep that ends before the main sleep only stops the drain.
+
+It refills during the night towards the next morning's start and never drops below 5. Training impulse is **published**. **Everything else is Strap's own.** It has never been tested against a lab measure.
 
 **Recovery between hard sessions** shows how many nights your HRV took to come back within half an SD of usual after past hard days. "Hard" is 8 minutes or more in zones 4 and 5 (**Strap's own**). Stanley 2013 is shown for comparison.
 
@@ -535,7 +564,7 @@ Blood pressure, weight, soreness, sprints, notes, steps and calories are shown a
 Counts are from Crossref or Scopus, looked up from October to December 2026. They rise over time. "Owner's list" means the owner supplied the paper, so the 100-citation rule doesn't apply. For version 21 the owner set that rule aside.
 
 <!-- auto:sources -->
-95 sources are listed in the app.
+98 sources are listed in the app.
 
 | Source | What the app says about it | Citations |
 |---|---|---|
@@ -550,6 +579,7 @@ Counts are from Crossref or Scopus, looked up from October to December 2026. The
 | [Blake 2016](https://pubmed.ncbi.nlm.nih.gov/27492648/) | Testing how accurate the seven-shape scale is | Not checked |
 | [Boulos 2019, Lancet](https://www.thelancet.com/journals/lanres/article/PIIS2213-2600%2819%2930057-8/abstract) | 5,273 healthy adults. Average sleep efficiency and stages by age | 304 |
 | [Boyle 2017](https://doi.org/10.3390/nu9050429) | Systematic review: magnesium, anxiety and stress. Suggestive, but poor-quality evidence | Not checked |
+| [Brooks 2006](https://doi.org/10.1093/sleep/29.6.831) | After a 5-hour night, naps of 10 to 30 minutes helped for up to 155 minutes. 30 minutes brought grogginess first | 236 |
 | [Buchheit 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC3936188) | How to read resting and recovery heart rate | Not checked |
 | [Candas 1979](https://doi.org/10.1152/jappl.1979.46.3.522) | Dripping sweat cools less | Not checked |
 | [Cappuccio 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2864873/) | 1,382,999 people. Short and long sleep were both linked to higher mortality | Not checked |
@@ -594,9 +624,11 @@ Counts are from Crossref or Scopus, looked up from October to December 2026. The
 | [Major 2017](https://pubmed.ncbi.nlm.nih.gov/27746233/) | MRI in 29 people with IBS and 29 without. 13 of the 29 with IBS reacted to a fructan within 5 hours, and 11 to fructose | Owner’s list |
 | [Marques 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9679173/) | Elite futsal, in season. Eight weeks of light, fast squats | Owner’s list |
 | [Mason 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8891385) | Temperature, heart rate and breathing together. 82% sensitivity, but only 63% specificity, so false alarms are common | Not checked |
+| [Mesas 2023](https://doi.org/10.1136/bjsports-2022-106355) | 22 trials of active young men. Naps cut tiredness and improved performance | 48 |
 | [Mindfulness 2023](https://link.springer.com/article/10.1007/s12671-023-02294-2) | Slow breathing raises HRV in the short term | Not checked |
 | [Mishra 2020](https://www.nature.com/articles/s41551-020-00640-6) | Resting heart rate rises before COVID-19 symptoms | Not checked |
 | [Mohr 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5260561) | Soccer, in season. Long against short rests | Owner’s list |
+| [Mollicone 2008](https://pmc.ncbi.nlm.nih.gov/articles/PMC2633932/) | 90 adults for 10 days. Alertness followed total sleep time in 24 hours, however it was split between night and nap | 80 |
 | [Murray 2014, FODMAPs](https://pmc.ncbi.nlm.nih.gov/articles/PMC3887576) | MRI in 16 healthy adults. Fructose drew water into the small bowel. A fructan made gas in the colon | Owner’s list |
 | [Murray 2017, load](https://doi.org/10.1136/bjsports-2016-097152) | 59 Australian football players over 2 years. Weighted averages picked up injury risk better than plain ones | Owner’s list |
 | [mySymptoms study 2024](https://pubmed.ncbi.nlm.nih.gov/38662159/) | Food and symptom links across smartphone diaries | Not checked |
@@ -648,7 +680,7 @@ Do this for every release, before making the zip:
 
 The script can't check that the written formulas are right. Someone has to read them.
 
-<!-- reviewed {"js/data.js":"504e6fd2c40c","js/model.js":"1c1321c7b309","js/energy.js":"0a1eb284f6b6","js/confidence.js":"2ac3d5d5a8b3","js/coach.js":"92ccfbdb0f12","js/cycle.js":"ca93efecb73c","js/lift.js":"a5d8acbfc776","js/strength.js":"155c8a1b8f4f","js/water.js":"50c84074ea10","js/weather.js":"45639ad3e43c","js/habits.js":"14fb980339f4","js/gut.js":"d9245ecf4881","js/gutui.js":"5fa7392a2d2f","js/fodmap.js":"7f7026bb88a1","js/poo.js":"f56cab935474","js/log.js":"315690bcc7e4","js/sore.js":"e97dd06f5f07","js/measure.js":"f25c1cbe40dd"} -->
+<!-- reviewed {"js/data.js":"f2a65465c5d8","js/model.js":"cb78fc3224d3","js/energy.js":"e018cd46d77a","js/confidence.js":"2ac3d5d5a8b3","js/coach.js":"92ccfbdb0f12","js/cycle.js":"ca93efecb73c","js/lift.js":"a5d8acbfc776","js/strength.js":"155c8a1b8f4f","js/water.js":"50c84074ea10","js/weather.js":"45639ad3e43c","js/habits.js":"14fb980339f4","js/gut.js":"d9245ecf4881","js/gutui.js":"5fa7392a2d2f","js/fodmap.js":"7f7026bb88a1","js/poo.js":"f56cab935474","js/log.js":"315690bcc7e4","js/sore.js":"e97dd06f5f07","js/measure.js":"f25c1cbe40dd"} -->
 
 ## 18. Version history
 
@@ -656,6 +688,7 @@ Changes to how numbers are worked out. This document started at version 20, so e
 
 | Version | What changed |
 |---|---|
+| 23 | Naps are found and shown. They pay back sleep debt, count in earlier nights for readiness, and raise energy |
 | 22 | Readiness version 3: sleep and stress look back 3 days, and weights can be learned from How do you feel?, now 1 to 10. Load is now the band's own workout load, with lifting kept apart. New weekly strain. Energy and body age are labelled rough guides |
 | 21 | New readiness (Athlete Readiness Index), with stress added. Load now weights recent days more. Training effect uses the band's own scores first. Symptom index replaces Stomach comfort. FODMAP timing differs by group, and fructans and GOS have two limits |
 | 20 | New sleep score: last night plus a 7-night score, built on 7 hours. Stages no longer count. Readiness and energy conversions reset to match |

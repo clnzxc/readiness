@@ -73,12 +73,15 @@ const durPts=h=>h>=7&&h<=8.5?100:h>8.5?100-(h-8.5)*8:h>=6?100-(7-h)*12:88-(6-h)*
 /* a night with no stages has no awake time to go on, so nothing comes off */
 const awakeOff=s=>s.none||s.awake<=30?0:s.awake<=60?10:20;
 const nightPts=s=>{const h=asleep(s)/60,d=durPts(h),off=awakeOff(s);return{h,d:r1(d),off,x:r1(clip(d-off,0,100))}};
-const sleepScore=k=>memo('s'+k,()=>{const s=D.sleep[k];if(!s)return null;const n=nightPts(s),v=Math.round(n.x);return{...n,v,t:asleep(s),tn:asleep(s)+(s.nap||0),word:grade('sleep',v).w}});
+/* the same score if nap minutes are added to the night. Mollicone 2008: over 10 days, alertness followed total sleep time per 24 hours,
+   however it was split. Used for sleep debt and earlier nights in readiness, never for last night's own score */
+const withNap=(s,m=s.nap||0)=>r1(clip(Math.max(durPts(asleep(s)/60),durPts((asleep(s)+m)/60))-awakeOff(s),0,100));
+const sleepScore=k=>memo('s'+k,()=>{const s=D.sleep[k];if(!s)return null;const n=nightPts(s),v=Math.round(n.x);return{...n,v,all:Math.round(withNap(s)),t:asleep(s),tn:asleep(s)+(s.nap||0),word:grade('sleep',v).w}});
 /* hours after noon, so 11 pm and 12:30 am sit 1.5 hours apart */
 const fromNoon=t=>{const d=new Date(t);return(d.getHours()+d.getMinutes()/60+12)%24};
 const psd=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)))};
-const sleepWeek=k=>memo('sw'+k,()=>{const N=win(D.sleep,k,0,6),n=N.length;if(n<3)return{n};const P=N.map(nightPts),mean=avg(P.map(p=>p.x)),H=P.map(p=>p.h),debt=H.reduce((a,h)=>a+Math.max(0,7-h),0),ds=Math.max(0,100-debt*(7/n)*12),vl=psd(H),vb=psd(N.map(s=>fromNoon(s.s))),rg=Math.max(0,100-(15*vl+15*vb)),x=r1(.5*mean+.25*ds+.25*rg);
- return{n,x,v:Math.round(x),mean,debt,ds,vl,vb,rg}});
+const sleepWeek=k=>memo('sw'+k,()=>{const N=win(D.sleep,k,0,6),n=N.length;if(n<3)return{n};const P=N.map(nightPts),mean=avg(P.map(p=>p.x)),H=P.map(p=>p.h),debt=N.reduce((a,s)=>a+Math.max(0,7-(asleep(s)+(s.nap||0))/60),0),paid=H.reduce((a,h)=>a+Math.max(0,7-h),0)-debt,ds=Math.max(0,100-debt*(7/n)*12),vl=psd(H),vb=psd(N.map(s=>fromNoon(s.s))),rg=Math.max(0,100-(15*vl+15*vb)),x=r1(.5*mean+.25*ds+.25*rg);
+ return{n,x,v:Math.round(x),mean,debt,paid,ds,vl,vb,rg}});
 const nightsIn=(k,n)=>win(D.sleep,k,0,n-1);
 const habit=(k,n=14)=>memo('h'+k+n,()=>{const N=nightsIn(k,n);if(N.length<3)return null;return{bed:med(N.map(s=>rmin(s.s,key(s.e)))),wake:med(N.map(s=>rmin(s.e,key(s.e)))),len:med(N.map(asleep)),mids:N.map(mid),n:N.length}});
 /* when you should sleep: your usual wake time, minus your target, allowing for time awake in bed */
@@ -132,8 +135,8 @@ const loadSub=x=>clip(x>1.3?77.5-(x-1.3)*120:x<.8?77.5-(.8-x)*80:85-Math.abs(x-1
 const rparts=k=>memo('q'+k,()=>{const hv=hrvInfo(k),sl=sleepScore(k),y=add(k,-1),parts=[],B=win(D.hrv,k,1,28),Rb=win(D.rhr,k,1,28),zh=zOf(D.hrv[k]&&Math.log(D.hrv[k]),B.map(Math.log),.06),zr0=zOf(D.rhr[k],Rb,1.5),zr=zr0==null?null:-zr0;
  const za=zh==null?zr:zr==null?zh:.6*zh+.4*zr;
  if(za!=null)parts.push({n:zh==null?'Resting heart rate':zr==null?'HRV':'HRV and resting heart rate',v:zSub(za),id:'ans',k:'--hrv',d:[zh!=null&&`HRV ${Math.round(D.hrv[k])} ms, usually ${Math.round(Math.exp(avg(B.map(Math.log))))}.`,zr!=null&&`Resting heart rate ${Math.round(D.rhr[k])} bpm, usually ${Math.round(avg(Rb))}.`].filter(Boolean).join(' ')});
- if(sl){const N=i=>sleepScore(add(k,-i)),s3=back3(i=>N(i)?.v),debt=back3(i=>N(i)?Math.max(0,420-N(i).t):null),pen=debt>60?(debt-60)*.15:0;
-  parts.push({n:'Sleep, last 3 nights',v:clip(s3-pen,5,100),id:'sleep',k:'--sleep',d:`Sleep scores ${[0,1,2].map(i=>N(i)?.v).filter(x=>x!=null).join(', ')}, newest first. Last night counts half.${pen>=.5?` Less ${Math.round(pen)} for being over an hour short of 7 hours a night.`:''}`})}
+ if(sl){const N=i=>sleepScore(add(k,-i)),sv=i=>i?N(i)?.all:N(i)?.v,s3=back3(sv),debt=back3(i=>N(i)?Math.max(0,420-(i?N(i).tn:N(i).t)):null),pen=debt>60?(debt-60)*.15:0;
+  parts.push({n:'Sleep, last 3 nights',v:clip(s3-pen,5,100),id:'sleep',k:'--sleep',d:`Sleep scores ${[0,1,2].map(sv).filter(x=>x!=null).join(', ')}, newest first. Last night counts half.${[1,2].some(i=>N(i)?.all>N(i)?.v)?' Earlier nights include naps.':''}${pen>=.5?` Less ${Math.round(pen)} for being over an hour short of 7 hours a night.`:''}`})}
  const li=loadInfo(k),x=li.ry;if(x!=null)parts.push({n:'Load',v:loadSub(x),id:'load',k:'--load',d:`Up to yesterday, recent training was ${Math.round(x*100)}% of your usual. Best is near 105%.`});
  const st=stressDay(y),sb=[];for(let i=2;i<=29;i++){const q=stressDay(add(k,-i));if(q)sb.push(q.v)}const s3=back3(i=>stressDay(add(y,-i))?.v),zs=zOf(s3,sb,2);
  if(zs!=null)parts.push({n:'Stress, last 3 days',v:zSub(-zs),id:'stress',k:'--mid',d:`Up to yesterday, about ${Math.round(s3)} of 100, usually ${Math.round(avg(sb))}. Yesterday counts half.`});

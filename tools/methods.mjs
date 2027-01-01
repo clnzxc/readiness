@@ -8,7 +8,7 @@ const root=fileURLToPath(new URL('..',import.meta.url)),rd=f=>fs.readFileSync(ro
 const FILES=['data','model','energy','confidence','coach','cycle','lift','strength','water','weather','habits','gut','gutui','fodmap','poo','log','sore','measure'].map(f=>`js/${f}.js`);
 const V=rd('sw.js').match(/readiness-(\d+)/)[1],code=fs.readdirSync(root+'js').filter(f=>f.endsWith('.js')&&f!=='config.js').map(f=>rd('js/'+f)).join('\n');
 /* Crossref counts, looked up October to December 2026. Counts for the week plan are read from js/coach.js */
-const COUNT={keyt:247,wind:307,yin:625,nsfq:1206,prat:349,chin:430,boul:304,kim:2168,full:795,scho:556,...Object.fromEntries([...code.match(/CITED=\{([^}]*)\}/)[1].matchAll(/(\w+):(\d+)/g)].map(m=>[m[1],+m[2]]))};
+const COUNT={brok:236,moll:80,mesa:48,keyt:247,wind:307,yin:625,nsfq:1206,prat:349,chin:430,boul:304,kim:2168,full:795,scho:556,...Object.fromEntries([...code.match(/CITED=\{([^}]*)\}/)[1].matchAll(/(\w+):(\d+)/g)].map(m=>[m[1],+m[2]]))};
 const own=new Set([...code.match(/MINE=\[([^\]]*)\]/)[1].matchAll(/'(\w+)'/g)].map(m=>m[1]));['prat','garc','debt','murr','janz','schn','murm','majr','wang'].forEach(x=>own.add(x));
 const gone=new Set([...(code.match(/\[([^\]]*)\]\.forEach\(x=>delete REF/)?.[1]||'').matchAll(/'(\w+)'/g)].map(m=>m[1]));
 const S0=[...code.matchAll(/[{,\s](\w+):\['([^']*)','(https[^']*)','([^']*)'\]/g)].filter(m=>!gone.has(m[1])).map(m=>({id:m[1],d:m[2],u:m[3],n:m[4]})),S=[...new Map(S0.map(s=>[s.id,s])).values()];   // a later entry replaces an earlier one, as in the app

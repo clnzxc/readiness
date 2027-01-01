@@ -1,7 +1,7 @@
 /* Works offline, and never mixes versions. Installing downloads one complete set straight from the server, skipping the browser's own cache.
    Pages are then served from that set only. If any file fails to download, the phone stays on the version it has.
    To release: raise V here and the ?v= numbers in index.html together. */
-const V='readiness-22',FILES=['./','index.html','manifest.webmanifest','css/style.css','fonts/ibm-plex-sans.woff2','vendor/sql-asm.js','icons/icon-192.png',...['config','kinds','data','confidence','model','ui','age','log','fodmap','gut','gutui','poo','exercises','measure','energy','habits','strength','weather','water','sore','lift','cycle','coach','drive','folder','init'].map(x=>'js/'+x+'.js')];
+const V='readiness-23',FILES=['./','index.html','manifest.webmanifest','css/style.css','fonts/ibm-plex-sans.woff2','vendor/sql-asm.js','icons/icon-192.png',...['config','kinds','data','confidence','model','ui','age','log','fodmap','gut','gutui','poo','exercises','measure','energy','habits','strength','weather','water','sore','lift','cycle','coach','drive','folder','init'].map(x=>'js/'+x+'.js')];
 addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting()))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x.startsWith('readiness-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin!==location.origin)return;
